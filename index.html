@@ -363,7 +363,7 @@
                                     </div>
                                     <div id="statAvgPct" class="text-lg md:text-xl font-extrabold text-slate-800 leading-none">-</div>
                                     <div id="statActiveKpiName" class="text-[10px] text-slate-400 mt-1 truncate">ข้อมูลมิเตอร์</div>
-                                    <div class="text-[11px] font-medium text-slate-500 mt-1.5">ค่าเฉลี่ยร้อยละ</div>
+                                    <div class="text-[11px] font-medium text-slate-500 mt-1.5">ร้อยละรวม กฟก.3</div>
                                 </div>
 
                                 <!-- ช่องที่ 2: ได้ 5 คะแนน (สีเขียว) -->
@@ -540,6 +540,7 @@
         1: {
             shortName: "ข้อมูลมิเตอร์",
             dataKey: "meterData",
+            pctColIndex: 3, // คอลัมน์ D
             title: "ผลการดำเนินการ ร้อยละความถูกต้อง และความครบถ้วนของข้อมูลมิเตอร์ในระบบ GIS",
             criteria: [
                 { pct: "99", score: 5 },
@@ -552,6 +553,7 @@
         2: {
             shortName: "ข้อมูลหม้อแปลง",
             dataKey: "transformerData",
+            pctColIndex: 5, // คอลัมน์ F
             title: "ผลการดำเนินการ ร้อยละความถูกต้องของข้อมูลหม้อแปลงในฐานข้อมูลระบบ GIS",
             criteria: [
                 { pct: "98", score: 5 },
@@ -564,6 +566,7 @@
         3: {
             shortName: "ข้อมูลระบบแรงต่ำ",
             dataKey: "lowVoltageData",
+            pctColIndex: 7, // คอลัมน์ H
             title: "ผลการดำเนินการ ร้อยละความถูกต้องเชิงคุณภาพของข้อมูลระบบจำหน่ายแรงต่ำในระบบ GIS",
             criteria: [
                 { pct: "98", score: 5 },
@@ -576,6 +579,7 @@
         4: {
             shortName: "งานก่อสร้าง SAP-PS",
             dataKey: "sapData",
+            pctColIndex: 9, // คอลัมน์ J
             title: "ผลการดำเนินการ ร้อยละความถูกต้องของการนำเข้าข้อมูลงานก่อสร้าง SAP-PS สู่ระบบ GIS",
             criteria: [
                 { pct: "90", score: 5 },
@@ -917,12 +921,12 @@
 
         // อัปเดตการ์ดสรุปตัวเลข 3 ช่องด้านบน
         if (dashboardCache && dashboardCache[cfg.dataKey]) {
-            updateHeroStats(dashboardCache[cfg.dataKey], cfg.shortName);
+            updateHeroStats(dashboardCache[cfg.dataKey], cfg);
         }
     }
 
-    // คำนวณและอัปเดตการ์ดสรุปตัวเลข 3 ช่องด้านบน
-    function updateHeroStats(dataset, shortName) {
+    // คำนวณและอัปเดตการ์ดสรุปตัวเลข 3 ช่องด้านบน (ดึงค่าร้อยละรวมจากแถว "กฟก.3" ใน Sheet โดยตรง)
+    function updateHeroStats(dataset, cfg) {
         if (!dataset || dataset.length === 0) return;
 
         let totalUnits = dataset.length;
@@ -941,12 +945,28 @@
             }
         }
 
-        let avgPct = (sumPct / totalUnits).toFixed(2);
+        // ดึงค่าร้อยละจากแถว "กฟก.3" ในตาราง Sheet โดยตรง เพื่อให้ตรงกับสูตรคำนวณในชีท 100%
+        let officialPct = null;
+        if (kpiRawData && kpiRawData.values && cfg.pctColIndex !== undefined) {
+            for (let r = kpiRawData.values.length - 1; r >= 1; r--) {
+                let row = kpiRawData.values[r];
+                let rowLabel = String(row[0] || "").trim() + String(row[1] || "").trim() + String(row[2] || "").trim();
+                if (rowLabel.includes("กฟก.3")) {
+                    let rawVal = String(row[cfg.pctColIndex] || "").trim();
+                    if (rawVal !== "") {
+                        officialPct = rawVal.endsWith("%") ? rawVal : rawVal + "%";
+                    }
+                    break;
+                }
+            }
+        }
+
+        let displayPct = officialPct !== null ? officialPct : (sumPct / totalUnits).toFixed(2) + "%";
         let passRatio = ((passCount / totalUnits) * 100).toFixed(0);
         let failRatio = ((failCount / totalUnits) * 100).toFixed(0);
 
-        document.getElementById("statAvgPct").innerText = avgPct + "%";
-        document.getElementById("statActiveKpiName").innerText = shortName;
+        document.getElementById("statAvgPct").innerText = displayPct;
+        document.getElementById("statActiveKpiName").innerText = cfg.shortName;
         document.getElementById("statPassCount").innerText = passCount + " กฟฟ.";
         document.getElementById("statPassPct").innerText = "คิดเป็น " + passRatio + "%";
         document.getElementById("statFailCount").innerText = failCount + " กฟฟ.";
