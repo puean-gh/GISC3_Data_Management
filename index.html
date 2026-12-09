@@ -5,30 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GISC3 Data Management</title>
     
+    <!-- โหลดไลบรารี Excel, Tailwind CSS และ Chart.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        pea: '#74045f', 
-                        peaLight: '#9d2884', 
-                        peaDark: '#4a023d', 
+                        pea: '#74045f',
+                        peaLight: '#9d2884',
+                        peaDark: '#4a023d',
+                        peaSoft: '#f8f0f7',
                         peaGold: '#f59e0b',
-                        surface: '#ffffff', 
-                        background: '#f8fafc'
+                        surface: '#ffffff',
+                        background: '#f5f3f7'
                     },
-                    fontFamily: { 
-                        sans: ['Sarabun', 'sans-serif'] 
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif']
                     },
                     boxShadow: {
-                        'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
-                        'hover': '0 15px 30px -5px rgba(116, 4, 95, 0.15)',
-                        'jumbo': '0 20px 40px -10px rgba(0, 0, 0, 0.1)',
+                        'card': '0 2px 10px -2px rgba(74, 2, 61, 0.06), 0 1px 3px 0 rgba(0, 0, 0, 0.04)',
                         'modal': '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
                     }
                 }
@@ -37,65 +37,92 @@
     </script>
     
     <style>
-        /* จัดการ Scrollbar ให้สวยงาม */
-        .custom-scrollbar::-webkit-scrollbar { 
-            height: 8px; 
-            width: 8px; 
+        /* สไตล์ Scrollbar แบบบางและสะอาดตา */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 7px;
+            width: 7px;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb { 
-            background: #cbd5e1; 
-            border-radius: 10px; 
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { 
-            background: #94a3b8; 
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
         }
-        .custom-scrollbar::-webkit-scrollbar-track { 
-            background: transparent; 
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
         }
-        
-        /* สถานะปุ่มเมนูที่ถูกเลือก */
-        .nav-item.active { 
-            background-color: rgba(255, 255, 255, 0.1); 
-            border-left-color: #f59e0b; 
-            color: white; 
+
+        /* การ์ดสไตล์ใหม่: พื้นขาว มุมโค้ง และมีแถบสีม่วง PEA ด้านบน */
+        .pea-card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #74045f;
+            box-shadow: 0 2px 10px -2px rgba(74, 2, 61, 0.05);
         }
-        
-        /* บังคับ Hover หน้าตาราง KPI เป็นโทนม่วงอ่อนของ PEA */
+
+        /* สถานะเมนู Sidebar ที่ถูกเลือก (โทนสว่าง) */
+        .nav-item {
+            color: #475569;
+            background-color: transparent;
+        }
+        .nav-item:hover {
+            background-color: #f8fafc;
+            color: #74045f;
+        }
+        .nav-item.active {
+            background-color: #f5ebf4;
+            color: #74045f;
+            font-weight: 700;
+        }
+
+        /* Hover แถวตาราง KPI */
         .kpi-row:hover td {
-            background-color: #fce7f3 !important; 
+            background-color: #fce7f3 !important;
             color: #74045f !important;
             cursor: pointer;
-            transition: all 0.2s ease-in-out;
+            transition: all 0.15s ease-in-out;
         }
     </style>
 </head>
 <body class="bg-background text-slate-700 font-sans antialiased selection:bg-pea/20 selection:text-pea overflow-hidden">
 
+<!-- กล่องแจ้งเตือน Toast (ใช้แทน alert) -->
+<div id="toastBox" class="fixed bottom-5 right-5 z-[4000] hidden items-center gap-3 bg-peaDark text-white px-5 py-3 rounded-2xl shadow-xl border border-white/10 transition-all duration-300 opacity-0 translate-y-2">
+    <svg class="w-5 h-5 text-peaGold flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+    </svg>
+    <span id="toastMessage" class="text-sm font-medium">แจ้งเตือน</span>
+</div>
+
+<!-- หน้าจอ Loading -->
 <div id="loading" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-[2000] hidden flex-col justify-center items-center gap-4 transition-all">
-    <div class="relative w-16 h-16">
+    <div class="relative w-14 h-14">
         <div class="absolute inset-0 border-4 border-slate-100 rounded-full"></div>
         <div class="absolute inset-0 border-4 border-pea border-t-transparent rounded-full animate-spin"></div>
         <div class="absolute inset-0 flex items-center justify-center text-pea animate-pulse">
-            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clip-rule="evenodd"></path>
             </svg>
         </div>
     </div>
-    <div class="font-bold text-pea text-lg tracking-wide">กำลังประมวลผลข้อมูล .....</div>
+    <div class="font-bold text-pea text-base tracking-wide">กำลังดึงข้อมูลจากระบบ...</div>
 </div>
 
+<!-- Modal Popup กราฟวิเคราะห์หน้า Backlog (คงฟังก์ชันเดิมครบ 100%) -->
 <div id="summaryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[3000] hidden items-center justify-center p-4 sm:p-6 transition-opacity duration-300 opacity-0">
-    <div id="summaryModalContent" class="bg-white rounded-[2rem] shadow-modal w-full max-w-[90vw] max-h-[90vh] flex flex-col overflow-hidden transform transition-all duration-300 scale-95 opacity-0 border-t-8 border-t-pea">
-        <div class="flex justify-between items-center px-8 py-6 border-b border-slate-100 bg-slate-50/50">
-            <div class="flex items-center gap-4">
-                <div class="p-3 bg-pea text-white rounded-xl shadow-md">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div id="summaryModalContent" class="bg-white rounded-[2rem] shadow-modal w-full max-w-[92vw] max-h-[90vh] flex flex-col overflow-hidden transform transition-all duration-300 scale-95 opacity-0 border-t-8 border-t-pea">
+        <div class="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-pea text-white rounded-xl shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-xl font-bold text-slate-800 tracking-wide">กราฟวิเคราะห์สัดส่วนข้อมูล กฟภ.</h3>
-                    <p id="summaryColInfo" class="text-sm text-slate-500 font-medium mt-1">กำลังคำนวณ...</p>
+                    <h3 class="text-lg font-bold text-slate-800 tracking-wide">กราฟวิเคราะห์สัดส่วนข้อมูล กฟภ.</h3>
+                    <p id="summaryColInfo" class="text-xs text-slate-500 font-medium mt-0.5">กำลังคำนวณ...</p>
                 </div>
             </div>
             <button onclick="closeSummaryModal()" class="text-slate-400 hover:text-rose-500 hover:bg-rose-50 p-2 rounded-xl transition-colors">
@@ -104,321 +131,396 @@
                 </svg>
             </button>
         </div>
-        <div class="p-6 sm:p-8 overflow-y-auto custom-scrollbar flex-1 bg-white" id="summaryModalBody"></div>
-        <div class="px-8 py-5 border-t border-slate-100 bg-slate-50 flex justify-between items-center">
-            <span id="summaryTotalCount" class="font-bold text-pea text-lg">รวมทั้งหมด 0 รายการ</span>
-            <button onclick="closeSummaryModal()" class="px-8 py-2.5 bg-pea hover:bg-peaDark text-white font-semibold rounded-xl transition-all shadow-sm">ปิดหน้าต่าง</button>
+        <div class="p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-1 bg-white" id="summaryModalBody"></div>
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex justify-between items-center">
+            <span id="summaryTotalCount" class="font-bold text-pea text-base">รวมทั้งหมด 0 รายการ</span>
+            <button onclick="closeSummaryModal()" class="px-6 py-2 bg-pea hover:bg-peaDark text-white font-semibold rounded-xl transition-all shadow-sm text-sm">ปิดหน้าต่าง</button>
         </div>
     </div>
 </div>
 
-<div class="flex h-screen w-full overflow-hidden bg-slate-50">
+<!-- ================= โครงสร้างหลัก (White Sidebar + Purple Top Header) ================= -->
+<div class="flex h-screen w-full overflow-hidden bg-background">
     
-    <aside id="sidebar" class="w-64 bg-peaDark flex-shrink-0 flex flex-col shadow-2xl z-20 transition-all duration-300 overflow-hidden">
-        <div class="h-[72px] flex items-center justify-center px-6 bg-pea shadow-md z-10 flex-shrink-0">
-            <div class="flex items-center gap-3 w-full">
-                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-white/20 text-white backdrop-blur-sm border border-white/30 shadow-sm flex-shrink-0">
-                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+    <!-- แถบเมนูด้านซ้ายสีขาว -->
+    <aside id="sidebar" class="w-60 bg-white border-r border-slate-200/80 flex-shrink-0 flex flex-col z-20 transition-all duration-300 overflow-hidden shadow-sm">
+        <!-- โลโก้และชื่อระบบ -->
+        <div class="px-4 pt-4 pb-3 flex items-center justify-between flex-shrink-0 min-w-[240px]">
+            <div class="flex items-center gap-2.5">
+                <div class="flex items-center justify-center w-9 h-9 rounded-full bg-peaSoft text-pea border border-pea/15 shadow-sm flex-shrink-0">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.381z" clip-rule="evenodd"></path>
                     </svg>
                 </div>
-                <div class="flex flex-col overflow-hidden">
-                    <h1 class="text-base font-bold text-white tracking-wide truncate mt-1">GISC3</h1>
-                    <p class="text-[10px] text-peaGold font-medium uppercase tracking-widest truncate">Data Management</p>
+                <div class="flex flex-col">
+                    <h1 class="text-sm font-extrabold text-slate-800 leading-tight">GISC3 System</h1>
+                    <p class="text-[10px] text-slate-400 font-medium">Data Management</p>
+                    <span class="inline-flex items-center gap-1 mt-0.5 px-2 py-0.5 rounded-full bg-peaSoft text-pea text-[9px] font-bold tracking-wider w-fit">
+                        <span class="w-1.5 h-1.5 rounded-full bg-pea"></span> PEA กฟก.3
+                    </span>
                 </div>
             </div>
-        </div>
-        
-        <nav class="flex-1 overflow-y-auto py-4 custom-scrollbar flex flex-col gap-1 px-3 min-w-[256px]">
-            <div class="px-3 py-2 text-xs font-semibold text-white/50 uppercase tracking-wider mb-1">เมนูหลัก</div>
-            
-            <button id="nav-dashboard" onclick="selectMenu('dashboard', '📊 Dashboard แสดงค่า KPI')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left font-medium border-l-4 border-peaGold bg-white/10 text-white shadow-sm">
-                <svg class="w-5 h-5 opacity-90 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            <button onclick="toggleSidebar()" class="p-1.5 rounded-lg text-slate-400 hover:text-pea hover:bg-peaSoft transition-colors" title="พับแถบเมนู">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
                 </svg>
+            </button>
+        </div>
+
+        <!-- การ์ดทักทายและวันที่ปัจจุบัน -->
+        <div class="px-3.5 pb-2.5 flex-shrink-0 min-w-[240px]">
+            <div class="bg-slate-50 border border-slate-100 rounded-xl px-3.5 py-2.5">
+                <div id="greetingText" class="text-xs font-bold text-slate-700">สวัสดีตอนเช้า</div>
+                <div id="thaiDateText" class="text-[11px] text-slate-400 mt-0.5">กำลังโหลดวันที่...</div>
+            </div>
+        </div>
+
+        <!-- รายการเมนู -->
+        <nav class="flex-1 overflow-y-auto py-1.5 custom-scrollbar flex flex-col gap-1 px-2.5 min-w-[240px]">
+            <div class="px-2.5 py-1 flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <span class="w-1.5 h-1.5 rounded-full bg-pea"></span>
+                <span>เมนูหลัก</span>
+            </div>
+            
+            <button id="nav-dashboard" onclick="selectMenu('dashboard', 'Dashboard แสดงค่า KPI')" class="nav-item active w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all text-left text-xs md:text-sm">
+                <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-white shadow-sm border border-pea/10 text-pea flex-shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </span>
                 <span class="truncate">Dashboard แสดงค่า KPI</span>
             </button>
+
+            <div class="px-2.5 pt-3 pb-1 flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <span class="w-1.5 h-1.5 rounded-full bg-peaLight"></span>
+                <span>ระบบงานต่างๆ</span>
+            </div>
             
-            <button id="nav-kpi" onclick="selectMenu('kpi', '📈 ผลการดำเนินการประจำปี 2569')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left font-medium border-l-4 border-transparent text-white/70 hover:bg-white/5">
-                <svg class="w-5 h-5 opacity-90 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                </svg>
-                <span class="truncate">ตารางสรุปผลปี 69</span>
-            </button>
-            
-            <div class="px-3 py-2 text-xs font-semibold text-white/50 uppercase tracking-wider mt-4 mb-1">ระบบงานต่างๆ</div>
             <div id="dynamicNavLinks" class="flex flex-col gap-1">
-                <div class="px-4 py-2 text-sm text-white/40 italic">กำลังเชื่อมต่อ API...</div>
+                <div class="px-3 py-2 text-xs text-slate-400 italic">กำลังเชื่อมต่อ API...</div>
             </div>
         </nav>
-        <div class="p-4 border-t border-white/10 text-center min-w-[256px]">
-            <p class="text-[10px] text-white/40 uppercase tracking-widest">© 2026 PEA Data System</p>
+
+        <!-- Footer ด้านล่าง Sidebar -->
+        <div class="p-2.5 border-t border-slate-100 min-w-[240px]">
+            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-50 text-slate-500 text-[11px] font-medium">
+                <span>© 2026 PEA GISC3</span>
+                <span id="modeBadge" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[9px] font-bold">ONLINE</span>
+            </div>
         </div>
     </aside>
 
-    <div class="flex-1 flex flex-col h-screen overflow-hidden relative bg-slate-50/50">
-        <header class="h-[72px] bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-8 shadow-sm z-10 flex-shrink-0">
-            <div class="flex items-center gap-2 md:gap-4">
-                <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-pea/20 border border-slate-100 shadow-sm" title="เปิด/ปิด แถบเมนู">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <!-- พื้นที่เนื้อหาหลักด้านขวา -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden relative min-w-0">
+        
+        <!-- แถบ Header สีม่วงไล่เฉดด้านบน -->
+        <header class="h-[56px] bg-gradient-to-r from-peaDark via-pea to-peaLight text-white flex items-center justify-between px-3 md:px-5 shadow-md z-10 flex-shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button onclick="toggleSidebar()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors focus:outline-none" title="เปิด/ปิด แถบเมนู">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                     </svg>
                 </button>
-                <div class="h-6 w-px bg-slate-200 mx-1 hidden md:block"></div>
-                <h2 id="currentPageTitle" class="text-xl font-bold text-slate-800 m-0 tracking-wide drop-shadow-sm truncate">📊 Dashboard แสดงค่า KPI</h2>
+                <div class="flex flex-col min-w-0">
+                    <div class="text-[10px] text-white/70 font-medium truncate">GISC3 Data Management &gt;</div>
+                    <h2 id="currentPageTitle" class="text-sm md:text-base font-bold text-white leading-tight truncate">Dashboard แสดงค่า KPI</h2>
+                </div>
             </div>
             
-            <div class="flex items-center gap-4" id="topActionArea">
+            <!-- เครื่องมือด้านขวาของ Header -->
+            <div class="flex items-center gap-2 flex-shrink-0" id="topActionArea">
                 
+                <!-- Dropdown เลือกเดือน/ไตรมาส (เปลี่ยนพร้อมกันทั้งกราฟ 4 ตัวและตารางด้านล่าง) -->
                 <div id="kpiDropdownContainer" class="relative">
-                    <select id="kpiMonthSelect" onchange="handleDropdownChange()" class="pl-4 pr-10 py-2.5 bg-pea/5 border border-pea/20 text-pea font-bold rounded-xl focus:outline-none focus:ring-2 focus:ring-pea/40 shadow-sm appearance-none cursor-pointer">
-                        <option value="มกราคม" selected>มกราคม</option>
-                        <option value="กุมภาพันธ์">กุมภาพันธ์</option>
-                        <option value="มีนาคม">มีนาคม</option>
-                        <option value="เมษายน">เมษายน</option>
-                        <option value="พฤษภาคม">พฤษภาคม</option>
-                        <option value="มิถุนายน">มิถุนายน</option>
-                        <option value="กรกฎาคม">กรกฎาคม</option>
-                        <option value="สิงหาคม">สิงหาคม</option>
-                        <option value="กันยายน">กันยายน</option>
-                        <option value="ตุลาคม">ตุลาคม</option>
-                        <option value="พฤศจิกายน">พฤศจิกายน</option>
-                        <option value="ธันวาคม">ธันวาคม</option>
-                        <option value="ไตรมาส 1">ไตรมาส 1</option>
-                        <option value="ไตรมาส 2">ไตรมาส 2</option>
-                        <option value="ไตรมาส 3">ไตรมาส 3</option>
-                        <option value="ไตรมาส 4">ไตรมาส 4</option>
+                    <select id="kpiMonthSelect" onchange="handleMonthChange()" class="pl-3 pr-8 py-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs md:text-sm rounded-xl focus:outline-none focus:ring-2 focus:ring-white/40 appearance-none cursor-pointer transition-all">
+                        <option value="มกราคม" class="text-slate-800" selected>เดือน: มกราคม</option>
+                        <option value="กุมภาพันธ์" class="text-slate-800">เดือน: กุมภาพันธ์</option>
+                        <option value="มีนาคม" class="text-slate-800">เดือน: มีนาคม</option>
+                        <option value="เมษายน" class="text-slate-800">เดือน: เมษายน</option>
+                        <option value="พฤษภาคม" class="text-slate-800">เดือน: พฤษภาคม</option>
+                        <option value="มิถุนายน" class="text-slate-800">เดือน: มิถุนายน</option>
+                        <option value="กรกฎาคม" class="text-slate-800">เดือน: กรกฎาคม</option>
+                        <option value="สิงหาคม" class="text-slate-800">เดือน: สิงหาคม</option>
+                        <option value="กันยายน" class="text-slate-800">เดือน: กันยายน</option>
+                        <option value="ตุลาคม" class="text-slate-800">เดือน: ตุลาคม</option>
+                        <option value="พฤศจิกายน" class="text-slate-800">เดือน: พฤศจิกายน</option>
+                        <option value="ธันวาคม" class="text-slate-800">เดือน: ธันวาคม</option>
+                        <option value="ไตรมาส 1" class="text-slate-800">ไตรมาส 1</option>
+                        <option value="ไตรมาส 2" class="text-slate-800">ไตรมาส 2</option>
+                        <option value="ไตรมาส 3" class="text-slate-800">ไตรมาส 3</option>
+                        <option value="ไตรมาส 4" class="text-slate-800">ไตรมาส 4</option>
                     </select>
-                    <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-pea">
+                    <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-white/80">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                         </svg>
                     </div>
                 </div>
 
-                <div class="relative hidden md:block" id="searchContainer">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <!-- ช่องค้นหา (แสดงเฉพาะหน้า Backlog / Waive) -->
+                <div class="relative hidden" id="searchContainer">
+                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                        <svg class="w-4 h-4 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                         </svg>
                     </div>
-                    <input type="text" id="search" onkeyup="handleSearch()" placeholder="ค้นหาข้อมูล..." class="w-full pl-10 pr-4 py-2 bg-slate-100 border-transparent rounded-xl focus:outline-none focus:ring-2 focus:ring-pea/20 focus:bg-white transition-all text-slate-700 text-sm">
+                    <input type="text" id="search" onkeyup="resetAndRender()" placeholder="ค้นหาข้อมูล..." class="w-40 md:w-52 pl-8 pr-3 py-1.5 bg-white/15 border border-white/25 rounded-xl focus:outline-none focus:bg-white focus:text-slate-800 placeholder-white/70 focus:placeholder-slate-400 transition-all text-white text-xs md:text-sm">
                 </div>
-                
-                <div class="h-6 w-px bg-slate-200 hidden md:block" id="actionDivider"></div>
-                
-                <button id="summaryBtn" onclick="openSummaryModal()" class="hidden group items-center gap-2 bg-peaGold hover:bg-yellow-500 text-peaDark font-bold py-2 px-4 rounded-xl shadow-sm hover:shadow-md transition-all text-sm">
+
+                <!-- ปุ่มกราฟวิเคราะห์ (หน้า Backlog / Waive) -->
+                <button id="summaryBtn" onclick="openSummaryModal()" class="hidden items-center gap-1.5 bg-peaGold hover:bg-amber-400 text-peaDark font-bold py-1.5 px-3 rounded-xl shadow-sm transition-all text-xs">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path>
                     </svg>
-                    กราฟวิเคราะห์
+                    <span>กราฟวิเคราะห์</span>
                 </button>
-                
-                <button id="exportBtn" onclick="exportToExcel()" class="hidden group items-center gap-2 bg-[#107c41] hover:bg-[#0c5c30] text-white font-medium py-2 px-4 rounded-xl shadow-sm hover:shadow-md transition-all text-sm">
+
+                <!-- ปุ่ม Export Excel (หน้า Backlog / Waive) -->
+                <button id="exportBtn" onclick="exportToExcel('table')" class="hidden items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-1.5 px-3 rounded-xl shadow-sm transition-all text-xs">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                     </svg>
-                    Excel
+                    <span>Excel</span>
                 </button>
-                
-                <select id="rowSelect" onchange="updateRowsPerPage()" class="hidden pl-4 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium focus:outline-none cursor-pointer hover:bg-slate-50 appearance-none shadow-sm text-sm">
-                    <option value="10">10 แถว</option>
-                    <option value="20" selected>20 แถว</option>
-                    <option value="50">50 แถว</option>
-                    <option value="all">ทั้งหมด</option>
+
+                <!-- เลือกจำนวนแถว (หน้า Backlog / Waive) -->
+                <select id="rowSelect" onchange="updateRowsPerPage()" class="hidden pl-2.5 pr-6 py-1.5 bg-white/15 border border-white/25 rounded-xl text-white font-medium focus:outline-none cursor-pointer text-xs">
+                    <option value="10" class="text-slate-800">10 แถว</option>
+                    <option value="20" class="text-slate-800" selected>20 แถว</option>
+                    <option value="50" class="text-slate-800">50 แถว</option>
+                    <option value="all" class="text-slate-800">ทั้งหมด</option>
                 </select>
             </div>
         </header>
 
-        <main class="flex-1 w-full overflow-hidden p-4 md:p-6 flex flex-col" id="mainArea">
+        <!-- พื้นที่ Workspace หลัก -->
+        <main class="flex-1 w-full overflow-hidden flex flex-col" id="mainArea">
             
-            <div id="dashboardSummaryView" class="flex flex-col gap-4 w-full h-full flex-1 overflow-hidden">
-                
-                <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-4 flex-shrink-0">
-                    <button id="btn-dash-1" onclick="switchDashboardTab(1)" class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 bg-pea text-white shadow-md">🎛️ ข้อมูลมิเตอร์</button>
-                    <button id="btn-dash-2" onclick="switchDashboardTab(2)" class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 bg-white text-slate-600 border border-slate-300 hover:bg-slate-50">⚡ ข้อมูลหม้อแปลง</button>
-                    <button id="btn-dash-3" onclick="switchDashboardTab(3)" class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 bg-white text-slate-600 border border-slate-300 hover:bg-slate-50">🔌 ข้อมูลระบบแรงต่ำ</button>
-                    <button id="btn-dash-4" onclick="switchDashboardTab(4)" class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 bg-white text-slate-600 border border-slate-300 hover:bg-slate-50">🏗️ งานก่อสร้าง SAP-PS</button>
-                </div>
+            <!-- ================================================================ -->
+            <!-- 1. หน้า DASHBOARD แสดงค่า KPI + ตารางสรุปผลด้านล่าง (ขยายเต็มหน้า ขอบห่างนิดเดียว) -->
+            <!-- ================================================================ -->
+            <div id="dashboardSummaryView" class="flex-1 overflow-y-auto custom-scrollbar p-2 md:p-3">
+                <div class="w-full flex flex-col gap-3 pb-6">
 
-                <div id="dash-content-1" class="bg-white rounded-2xl shadow-soft border p-6 md:p-8 flex flex-col gap-4 md:gap-6 w-full flex-1 min-h-0">
-                    <div class="flex flex-col gap-2 border-b pb-4 flex-shrink-0">
-                        <div class="flex items-center gap-3">
-                            <div class="w-2.5 h-8 bg-peaGold rounded-full shadow-sm"></div>
-                            <h3 class="text-xl md:text-2xl font-black text-peaDark leading-tight">ผลการดำเนินการ ร้อยละความถูกต้อง และความครบถ้วนของข้อมูลมิเตอร์ในระบบ GIS</h3>
-                        </div>
-                        <p class="text-slate-500 font-medium pl-5 md:pl-6 text-sm">ข้อมูลรายหน่วยการไฟฟ้า เรียงลำดับจากร้อยละความถูกต้องน้อยไปมาก</p>
-                    </div>
-                    
-                    <div class="w-full flex-1 overflow-y-auto custom-scrollbar border rounded-xl bg-slate-50/30 p-4 min-h-[300px]">
-                        <div id="chartWrapper1" class="relative w-full"><canvas id="dashboardChart1"></canvas></div>
-                    </div>
-                    
-                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 flex-shrink-0">
-                        <div class="bg-emerald-50 border border-emerald-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-emerald-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 99</div>
-                            <div class="text-2xl md:text-3xl font-black text-emerald-700">5 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 98</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">4 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 97</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">3 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 96</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">2 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 95</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">1 คะแนน</div>
+                    <!-- แบนเนอร์แจ้งโหมด Preview หากเปิดใน Canvas ที่ไม่ได้เชื่อมต่อ API -->
+                    <div id="mockBanner" class="hidden items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-2 rounded-xl text-xs font-medium">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse flex-shrink-0"></span>
+                            <span>โหมด Preview (ข้อมูลจำลอง) เนื่องจากสภาพแวดล้อมนี้ติดข้อจำกัดการเชื่อมต่อ API เมื่อนำไปวางบน GitHub Pages จะดึงข้อมูลจริงอัตโนมัติ</span>
                         </div>
                     </div>
-                </div>
 
-                <div id="dash-content-2" class="hidden bg-white rounded-2xl shadow-soft border p-6 md:p-8 flex flex-col gap-4 md:gap-6 w-full flex-1 min-h-0">
-                    <div class="flex flex-col gap-2 border-b pb-4 flex-shrink-0">
-                        <div class="flex items-center gap-3">
-                            <div class="w-2.5 h-8 bg-peaGold rounded-full shadow-sm"></div>
-                            <h3 class="text-xl md:text-2xl font-black text-peaDark leading-tight">ผลการดำเนินการ ร้อยละความถูกต้องของข้อมูลหม้อแปลงในฐานข้อมูลระบบ GIS</h3>
-                        </div>
-                        <p class="text-slate-500 font-medium pl-5 md:pl-6 text-sm">ข้อมูลรายหน่วยการไฟฟ้า เรียงลำดับจากร้อยละความถูกต้องน้อยไปมาก</p>
-                    </div>
-                    
-                    <div class="w-full flex-1 overflow-y-auto custom-scrollbar border rounded-xl bg-slate-50/30 p-4 min-h-[300px]">
-                        <div id="chartWrapper2" class="relative w-full"><canvas id="dashboardChart2"></canvas></div>
-                    </div>
-                    
-                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 flex-shrink-0">
-                        <div class="bg-emerald-50 border border-emerald-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-emerald-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 98</div>
-                            <div class="text-2xl md:text-3xl font-black text-emerald-700">5 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 96</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">4 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 94</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">3 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 92</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">2 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 90</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">1 คะแนน</div>
-                        </div>
-                    </div>
-                </div>
+                    <!-- การ์ดที่ 1: Hero Summary Card (เต็มความกว้าง + 3 การ์ดสรุปตัวเลข) -->
+                    <div class="pea-card p-4 md:p-5 w-full">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <!-- ฝั่งซ้าย: ข้อมูลหัวเรื่อง -->
+                            <div class="flex flex-col gap-1.5">
+                                <div class="text-xs font-semibold text-slate-400">
+                                    ปีงบประมาณ 2569 • <span id="heroMonthLabel" class="text-pea font-bold">มกราคม</span> • 34 การไฟฟ้าในสังกัด กฟก.3
+                                </div>
+                                <div class="flex items-center gap-2 mt-0.5">
+                                    <div class="w-7 h-7 rounded-lg bg-peaSoft text-pea flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="leading-tight">
+                                        <div class="text-xs font-bold text-slate-600">กองระบบสารสนเทศภูมิศาสตร์ (กสภ.ก3)</div>
+                                        <div class="text-[10px] text-slate-400">GIS Data Quality &amp; KPI Monitoring</div>
+                                    </div>
+                                </div>
+                                <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                                    Dashboard แสดงค่า KPI
+                                </h1>
+                                <p class="text-xs md:text-sm text-slate-500">
+                                    ติดตามผลการดำเนินงานตัวชี้วัดด้าน GIS รายการไฟฟ้า เปรียบเทียบตามเกณฑ์คะแนน พร้อมตารางสรุปผลรวมด้านล่าง
+                                </p>
+                                <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                                    <button onclick="scrollToKpiTable()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-200 hover:border-pea/40 hover:bg-peaSoft text-pea text-xs font-bold transition-all">
+                                        <span>เลื่อนดูตารางสรุปผลด้านล่าง</span>
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                                        </svg>
+                                    </button>
+                                    <button onclick="loadDashboardAndTableData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-all">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                        </svg>
+                                        <span>รีเฟรช</span>
+                                    </button>
+                                </div>
+                            </div>
 
-                <div id="dash-content-3" class="hidden bg-white rounded-2xl shadow-soft border p-6 md:p-8 flex flex-col gap-4 md:gap-6 w-full flex-1 min-h-0">
-                    <div class="flex flex-col gap-2 border-b pb-4 flex-shrink-0">
-                        <div class="flex items-center gap-3">
-                            <div class="w-2.5 h-8 bg-peaGold rounded-full shadow-sm"></div>
-                            <h3 class="text-xl md:text-2xl font-black text-peaDark leading-tight">ผลการดำเนินการ ร้อยละความถูกต้องเชิงคุณภาพของข้อมูลระบบจำหน่ายแรงต่ำในระบบ GIS</h3>
-                        </div>
-                        <p class="text-slate-500 font-medium pl-5 md:pl-6 text-sm">ข้อมูลรายหน่วยการไฟฟ้า เรียงลำดับจากร้อยละความถูกต้องน้อยไปมาก</p>
-                    </div>
-                    
-                    <div class="w-full flex-1 overflow-y-auto custom-scrollbar border rounded-xl bg-slate-50/30 p-4 min-h-[300px]">
-                        <div id="chartWrapper3" class="relative w-full"><canvas id="dashboardChart3"></canvas></div>
-                    </div>
-                    
-                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 flex-shrink-0">
-                        <div class="bg-emerald-50 border border-emerald-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-emerald-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 98</div>
-                            <div class="text-2xl md:text-3xl font-black text-emerald-700">5 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 96</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">4 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 94</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">3 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 92</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">2 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 90</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">1 คะแนน</div>
-                        </div>
-                    </div>
-                </div>
+                            <!-- ฝั่งขวา: การ์ดสรุปตัวเลข 3 ช่อง (นำการ์ดคะแนนเฉลี่ย KPI ออกแล้ว) -->
+                            <div class="grid grid-cols-3 gap-2.5 w-full lg:w-auto lg:min-w-[420px]">
+                                <!-- ช่องที่ 1: ค่าเฉลี่ยร้อยละ -->
+                                <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col justify-between">
+                                    <div class="w-7 h-7 rounded-lg bg-pink-50 text-pea flex items-center justify-center mb-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                                        </svg>
+                                    </div>
+                                    <div id="statAvgPct" class="text-lg md:text-xl font-extrabold text-slate-800 leading-none">-</div>
+                                    <div id="statActiveKpiName" class="text-[10px] text-slate-400 mt-1 truncate">ข้อมูลมิเตอร์</div>
+                                    <div class="text-[11px] font-medium text-slate-500 mt-1.5">ค่าเฉลี่ยร้อยละ</div>
+                                </div>
 
-                <div id="dash-content-4" class="hidden bg-white rounded-2xl shadow-soft border p-6 md:p-8 flex flex-col gap-4 md:gap-6 w-full flex-1 min-h-0">
-                    <div class="flex flex-col gap-2 border-b pb-4 flex-shrink-0">
-                        <div class="flex items-center gap-3">
-                            <div class="w-2.5 h-8 bg-peaGold rounded-full shadow-sm"></div>
-                            <h3 class="text-xl md:text-2xl font-black text-peaDark leading-tight">ผลการดำเนินการ ร้อยละความถูกต้องของการนำเข้าข้อมูลงานก่อสร้าง SAP-PS สู่ระบบ GIS</h3>
-                        </div>
-                        <p class="text-slate-500 font-medium pl-5 md:pl-6 text-sm">ข้อมูลรายหน่วยการไฟฟ้า เรียงลำดับจากร้อยละความถูกต้องน้อยไปมาก</p>
-                    </div>
-                    
-                    <div class="w-full flex-1 overflow-y-auto custom-scrollbar border rounded-xl bg-slate-50/30 p-4 min-h-[300px]">
-                        <div id="chartWrapper4" class="relative w-full"><canvas id="dashboardChart4"></canvas></div>
-                    </div>
-                    
-                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 flex-shrink-0">
-                        <div class="bg-emerald-50 border border-emerald-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-emerald-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 90</div>
-                            <div class="text-2xl md:text-3xl font-black text-emerald-700">5 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 87</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">4 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 84</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">3 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 81</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">2 คะแนน</div>
-                        </div>
-                        <div class="bg-rose-50 border border-rose-200 p-3 md:p-4 rounded-2xl text-center shadow-sm">
-                            <div class="text-[10px] md:text-xs font-bold text-rose-600 uppercase tracking-widest mb-1">เกณฑ์ร้อยละ 78</div>
-                            <div class="text-2xl md:text-3xl font-black text-rose-700">1 คะแนน</div>
-                        </div>
-                    </div>
-                </div>
+                                <!-- ช่องที่ 2: ได้ 5 คะแนน (สีเขียว) -->
+                                <div class="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-3.5 flex flex-col justify-between">
+                                    <div class="w-7 h-7 rounded-lg bg-emerald-100/80 text-emerald-600 flex items-center justify-center mb-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                    </div>
+                                    <div id="statPassCount" class="text-lg md:text-xl font-extrabold text-emerald-700 leading-none">-</div>
+                                    <div id="statPassPct" class="text-[10px] text-emerald-600 mt-1 truncate">-</div>
+                                    <div class="text-[11px] font-medium text-slate-500 mt-1.5">ได้ 5 คะแนน</div>
+                                </div>
 
+                                <!-- ช่องที่ 3: ต่ำกว่า 5 คะแนน (สีแดง) -->
+                                <div class="bg-rose-50/50 border border-rose-200/80 rounded-2xl p-3.5 flex flex-col justify-between">
+                                    <div class="w-7 h-7 rounded-lg bg-rose-100/80 text-rose-600 flex items-center justify-center mb-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                    </div>
+                                    <div id="statFailCount" class="text-lg md:text-xl font-extrabold text-rose-600 leading-none">-</div>
+                                    <div id="statFailPct" class="text-[10px] text-rose-500 mt-1 truncate">-</div>
+                                    <div class="text-[11px] font-medium text-slate-500 mt-1.5">ต่ำกว่า 5 คะแนน</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- การ์ดที่ 2: แถบเลือกตัวชี้วัด 4 แท็บ + กราฟแท่งแนวตั้งแบบสไลด์ซ้าย-ขวา -->
+                    <div class="pea-card p-4 md:p-5 flex flex-col gap-3.5 w-full">
+                        <!-- หัวการ์ดและปุ่มสลับ 4 KPI -->
+                        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                            <div class="flex items-start gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-peaSoft text-pea flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 id="activeChartTitle" class="text-sm md:text-base font-extrabold text-peaDark leading-snug">
+                                        ผลการดำเนินการ ร้อยละความถูกต้อง และความครบถ้วนของข้อมูลมิเตอร์ในระบบ GIS
+                                    </h3>
+                                    <p class="text-[11px] text-slate-400 font-medium mt-0.5">
+                                        เรียงลำดับจากร้อยละความถูกต้องน้อยไปมาก • สีเขียว = 5 คะแนน, สีแดง = 4 คะแนนลงมา (เลื่อนซ้าย-ขวาในกรอบเพื่อดูครบทั้ง 34 กฟฟ.)
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- ปุ่มสลับ 4 แท็บ KPI (กดเปลี่ยนเฉพาะกราฟ ไม่ต้องโหลดข้อมูลใหม่) -->
+                            <div class="flex flex-wrap gap-1.5 flex-shrink-0">
+                                <button id="btn-dash-1" onclick="switchDashboardTab(1)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-pea text-white shadow-sm">
+                                    🎛️ ข้อมูลมิเตอร์
+                                </button>
+                                <button id="btn-dash-2" onclick="switchDashboardTab(2)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-50 text-slate-600 border border-slate-200 hover:bg-peaSoft hover:text-pea">
+                                    ⚡ ข้อมูลหม้อแปลง
+                                </button>
+                                <button id="btn-dash-3" onclick="switchDashboardTab(3)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-50 text-slate-600 border border-slate-200 hover:bg-peaSoft hover:text-pea">
+                                    🔌 ข้อมูลระบบแรงต่ำ
+                                </button>
+                                <button id="btn-dash-4" onclick="switchDashboardTab(4)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-50 text-slate-600 border border-slate-200 hover:bg-peaSoft hover:text-pea">
+                                    🏗️ งานก่อสร้าง SAP-PS
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- พื้นที่กราฟแท่งแนวตั้งแบบสไลด์ซ้าย-ขวา -->
+                        <div class="w-full overflow-x-auto overflow-y-hidden custom-scrollbar border border-slate-100 rounded-2xl bg-slate-50/40 p-3">
+                            <div id="dash-panel-1">
+                                <div id="chartWrapper1" class="relative"><canvas id="dashboardChart1"></canvas></div>
+                            </div>
+                            <div id="dash-panel-2" class="hidden">
+                                <div id="chartWrapper2" class="relative"><canvas id="dashboardChart2"></canvas></div>
+                            </div>
+                            <div id="dash-panel-3" class="hidden">
+                                <div id="chartWrapper3" class="relative"><canvas id="dashboardChart3"></canvas></div>
+                            </div>
+                            <div id="dash-panel-4" class="hidden">
+                                <div id="chartWrapper4" class="relative"><canvas id="dashboardChart4"></canvas></div>
+                            </div>
+                        </div>
+
+                        <!-- แถบแสดงเกณฑ์ชี้วัด 5 ระดับด้านล่างกราฟ (เปลี่ยนอัตโนมัติตามแท็บที่เลือก) -->
+                        <div id="criteriaContainer" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                            <!-- สร้างผ่าน JS ตามเกณฑ์ของแต่ละ KPI -->
+                        </div>
+                    </div>
+
+                    <!-- การ์ดที่ 3: ตารางสรุปผลการดำเนินการปี 2569 (ยืดลงให้สุด ไม่สไลด์แยก ตัวอักษรกระชับพอดีจอ) -->
+                    <div id="kpiTableSection" class="pea-card p-4 md:p-5 flex flex-col gap-3 w-full">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-peaSoft text-pea flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm md:text-base font-extrabold text-slate-800">
+                                        ตารางผลการดำเนินการประจำปี 2569
+                                    </h3>
+                                    <p class="text-[11px] text-slate-400 font-medium">
+                                        แสดงรายละเอียดครบทุกตัวชี้วัดและผลรวมรายจังหวัด • เปลี่ยนข้อมูลตามเดือนที่เลือกด้านบนอัตโนมัติ
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- ค้นหาในตาราง KPI + ปุ่ม Export Excel -->
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1 md:w-56">
+                                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                        </svg>
+                                    </div>
+                                    <input type="text" id="kpiSearch" onkeyup="renderKpiTable()" placeholder="ค้นหาการไฟฟ้าในตาราง..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-pea/20 focus:bg-white text-slate-700 text-xs">
+                                </div>
+                                <button onclick="exportToExcel('kpi')" class="inline-flex items-center gap-1.5 bg-pea hover:bg-peaDark text-white font-semibold py-1.5 px-3.5 rounded-xl shadow-sm transition-all text-xs flex-shrink-0">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                    </svg>
+                                    <span>ส่งออก Excel</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ตัวตาราง KPI (ยืดลงสุด ไม่ตัดกรอบสไลด์แยก และย่อตัวอักษรให้พอดีจอไม่สไลด์ข้าง) -->
+                        <div class="w-full border border-slate-200 rounded-xl overflow-hidden">
+                            <table class="w-full text-[11px] text-left border-collapse table-auto">
+                                <thead id="kpiThead" class="text-[11px] font-bold tracking-normal border-b-2 border-slate-300"></thead>
+                                <tbody id="kpiTbody" class="divide-y divide-slate-200 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
             </div>
 
-            <div id="tableView" class="hidden flex-col gap-4 w-full h-full flex-1 min-h-0">
+            <!-- ================================================================ -->
+            <!-- 2. หน้าตาราง BACKLOG / WAIVE / OPSAonGIS (คงฟังก์ชันเดิมครบ 100%) -->
+            <!-- ================================================================ -->
+            <div id="tableView" class="hidden flex-col gap-3 w-full h-full flex-1 min-h-0 p-2 md:p-3">
                 <div id="tabArea" class="flex flex-wrap gap-2 flex-shrink-0"></div>
-                <div class="bg-white rounded-xl shadow-soft border border-slate-200 flex flex-col flex-1 min-h-0 overflow-hidden w-full">
+                <div class="pea-card flex flex-col flex-1 min-h-0 overflow-hidden w-full">
                     <div class="flex-1 custom-scrollbar overflow-auto">
                         <table class="w-full text-sm text-left text-slate-600 border-collapse whitespace-nowrap">
                             <thead id="thead" class="text-xs text-white uppercase bg-peaLight sticky top-0 z-10 border-b border-pea font-semibold tracking-wider shadow-sm"></thead>
                             <tbody id="tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
-                    <div class="flex flex-col md:flex-row justify-between items-center p-4 bg-slate-50 border-t border-slate-200 gap-4 flex-shrink-0" id="paginationArea">
-                        <div id="totalItemsInfo" class="text-sm font-medium text-peaDark">กำลังโหลดข้อมูล...</div>
-                        <div class="flex items-center gap-3">
-                            <button id="prevBtn" onclick="changePage(-1)" class="flex items-center gap-1 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm">ย้อนกลับ</button>
-                            <div class="px-4 py-1.5 bg-pea text-white rounded-lg shadow-inner"><span id="pageInfo" class="font-semibold text-sm">หน้า 1</span></div>
-                            <button id="nextBtn" onclick="changePage(1)" class="flex items-center gap-1 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm">ถัดไป</button>
+                    <div class="flex flex-col md:flex-row justify-between items-center p-3.5 bg-slate-50 border-t border-slate-200 gap-3 flex-shrink-0" id="paginationArea">
+                        <div id="totalItemsInfo" class="text-xs md:text-sm font-medium text-peaDark">กำลังโหลดข้อมูล...</div>
+                        <div class="flex items-center gap-2.5">
+                            <button id="prevBtn" onclick="changePage(-1)" class="flex items-center gap-1 px-3.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm text-xs md:text-sm">ย้อนกลับ</button>
+                            <div class="px-3.5 py-1 bg-pea text-white rounded-lg shadow-inner"><span id="pageInfo" class="font-semibold text-xs md:text-sm">หน้า 1</span></div>
+                            <button id="nextBtn" onclick="changePage(1)" class="flex items-center gap-1 px-3.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium rounded-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm text-xs md:text-sm">ถัดไป</button>
                         </div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="kpiView" class="hidden flex-col gap-4 w-full h-full flex-1 min-h-0">
-                <div class="bg-white rounded-xl shadow-soft border border-slate-200 flex flex-col flex-1 min-h-0 overflow-hidden w-full">
-                    <div class="flex-1 custom-scrollbar overflow-auto">
-                        <table class="w-full text-sm text-left border-collapse whitespace-nowrap">
-                            <thead id="kpiThead" class="text-[13px] font-semibold tracking-wider sticky top-0 z-10 shadow-sm border-b-2 border-slate-300"></thead>
-                            <tbody id="kpiTbody" class="divide-y divide-slate-200 bg-white"></tbody>
-                        </table>
                     </div>
                 </div>
             </div>
@@ -428,528 +530,736 @@
 </div>
 
 <script>
-    // URL สำหรับดึงข้อมูลจาก Google Apps Script (สำคัญมาก ห้ามลบ)
+    // =========================================================================
+    // API URL ของ Google Apps Script (ฝั่ง GitHub ใช้ fetch ไปยังลิงก์นี้)
+    // =========================================================================
     const API_URL = "https://script.google.com/macros/s/AKfycbxQmhndxsR1qZjfy9p_vqFKz0eRoeXV5XpLb5ZF2X0TzmHOe89-qtHxgPdi2gfE7Is/exec";
 
-    // ---------------------------------------------------------------------------
-    // PLUGIN สำหรับกราฟ Dashboard (แสดงข้อความบนแท่งกราฟ)
-    // แก้วิธีการเขียนฟังก์ชันเพื่อป้องกัน Error ไม่ให้กวนหน้ากราฟ Backlog
-    // ---------------------------------------------------------------------------
+    // ข้อมูลหัวข้อและเกณฑ์คะแนนทั้ง 4 ตัวชี้วัด (5 สีเขียว, ที่เหลือสีแดง)
+    const KPI_CONFIGS = {
+        1: {
+            shortName: "ข้อมูลมิเตอร์",
+            dataKey: "meterData",
+            title: "ผลการดำเนินการ ร้อยละความถูกต้อง และความครบถ้วนของข้อมูลมิเตอร์ในระบบ GIS",
+            criteria: [
+                { pct: "99", score: 5 },
+                { pct: "98", score: 4 },
+                { pct: "97", score: 3 },
+                { pct: "96", score: 2 },
+                { pct: "95", score: 1 }
+            ]
+        },
+        2: {
+            shortName: "ข้อมูลหม้อแปลง",
+            dataKey: "transformerData",
+            title: "ผลการดำเนินการ ร้อยละความถูกต้องของข้อมูลหม้อแปลงในฐานข้อมูลระบบ GIS",
+            criteria: [
+                { pct: "98", score: 5 },
+                { pct: "96", score: 4 },
+                { pct: "94", score: 3 },
+                { pct: "92", score: 2 },
+                { pct: "90", score: 1 }
+            ]
+        },
+        3: {
+            shortName: "ข้อมูลระบบแรงต่ำ",
+            dataKey: "lowVoltageData",
+            title: "ผลการดำเนินการ ร้อยละความถูกต้องเชิงคุณภาพของข้อมูลระบบจำหน่ายแรงต่ำในระบบ GIS",
+            criteria: [
+                { pct: "98", score: 5 },
+                { pct: "96", score: 4 },
+                { pct: "94", score: 3 },
+                { pct: "92", score: 2 },
+                { pct: "90", score: 1 }
+            ]
+        },
+        4: {
+            shortName: "งานก่อสร้าง SAP-PS",
+            dataKey: "sapData",
+            title: "ผลการดำเนินการ ร้อยละความถูกต้องของการนำเข้าข้อมูลงานก่อสร้าง SAP-PS สู่ระบบ GIS",
+            criteria: [
+                { pct: "90", score: 5 },
+                { pct: "87", score: 4 },
+                { pct: "84", score: 3 },
+                { pct: "81", score: 2 },
+                { pct: "78", score: 1 }
+            ]
+        }
+    };
+
+    // =========================================================================
+    // Plugin แสดงตัวเลขบนยอดแท่งกราฟแนวตั้ง (แยกใช้เฉพาะกราฟ Dashboard 4 ตัว ไม่กวน Backlog)
+    // =========================================================================
     const textOnBarPlugin = {
         id: 'textOnBarPlugin',
         afterDatasetsDraw: function(chart, args, options) {
             const ctx = chart.ctx;
             const data = chart.data;
-            const chartArea = chart.chartArea;
             
-            // เช็คความปลอดภัย: ป้องกัน Error ถ้ากราฟนั้นไม่มีข้อมูล scoreData
             if (!data.datasets || !data.datasets[0] || !data.datasets[0].scoreData) {
                 return;
             }
 
             ctx.save();
-            ctx.font = 'bold 13px Sarabun';
-            ctx.fillStyle = 'white';
-            ctx.textBaseline = 'middle';
-            ctx.textAlign = 'left';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
 
             for (let i = 0; i < data.datasets[0].data.length; i++) {
                 const value = data.datasets[0].data[i];
                 const meta = chart.getDatasetMeta(0).data[i];
-                const score = data.datasets[0].scoreData[i]; 
+                const score = data.datasets[0].scoreData[i];
+                const isFive = (parseFloat(score) >= 5);
                 
-                const textX = chartArea.left + 10; // ห่างจากขอบซ้าย 10px
-                const textY = meta.y;
-                
-                ctx.fillText(`ร้อยละ: ${value}%   |   คะแนน: ${score}`, textX, textY);
+                if (meta) {
+                    const textX = meta.x;
+                    const textY = meta.y;
+                    
+                    // บรรทัดบน: ร้อยละ (%)
+                    ctx.font = 'bold 11px Sarabun';
+                    ctx.fillStyle = isFive ? '#047857' : '#be123c';
+                    ctx.fillText(value + '%', textX, textY - 13);
+
+                    // บรรทัดล่าง: คะแนน KPI
+                    ctx.font = 'bold 10px Sarabun';
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('(' + score + ')', textX, textY - 1);
+                }
             }
             ctx.restore();
         }
     };
 
-    function toggleSidebar() {
-        const sidebar = document.getElementById('sidebar');
-        if (sidebar.classList.contains('w-64')) {
-            sidebar.classList.remove('w-64');
-            sidebar.classList.add('w-0');
-        } else {
-            sidebar.classList.remove('w-0');
-            sidebar.classList.add('w-64');
-        }
-    }
-
-    // ฟังก์ชันสลับ Tab ภายในหน้า Dashboard
-    function switchDashboardTab(tabIndex) {
-        for (let i = 1; i <= 4; i++) {
-            document.getElementById('dash-content-' + i).classList.add('hidden');
-            document.getElementById('dash-content-' + i).classList.remove('flex');
-            
-            let btn = document.getElementById('btn-dash-' + i);
-            btn.classList.remove('bg-pea', 'text-white', 'shadow-md');
-            btn.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-300', 'hover:bg-slate-50');
-        }
-        
-        document.getElementById('dash-content-' + tabIndex).classList.remove('hidden');
-        document.getElementById('dash-content-' + tabIndex).classList.add('flex');
-        
-        let activeBtn = document.getElementById('btn-dash-' + tabIndex);
-        activeBtn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-300', 'hover:bg-slate-50');
-        activeBtn.classList.add('bg-pea', 'text-white', 'shadow-md');
-    }
-
+    // ตัวแปร State หลัก
     let allData = [];
     let filteredData = [];
     let currentPage = 1;
     let rowsPerPage = 20;
     let currentFileId = "";
     let currentSheetName = "";
-    let currentViewMode = "dashboard"; 
-    
-    let myChartInstance = null; // ตัวนี้ใช้กับ Modal ของหน้า Backlog (ปลอดภัย 100%)
-    let myDashboardChart1 = null; 
-    let myDashboardChart2 = null; 
-    let myDashboardChart3 = null; 
-    let myDashboardChart4 = null; 
-    
-    let kpiRawData = null; 
+    let currentViewMode = "dashboard";
+    let activeDashboardTab = 1;
 
+    let dashboardCache = null;
+    let kpiRawData = null;
+
+    let myChartInstance = null; // กราฟ Modal หน้า Backlog
+    let myDashboardChart1 = null;
+    let myDashboardChart2 = null;
+    let myDashboardChart3 = null;
+    let myDashboardChart4 = null;
+
+    // ฟังก์ชันแจ้งเตือน Toast (แทน alert)
+    let toastTimer = null;
+    function showToast(message) {
+        let box = document.getElementById("toastBox");
+        let msgEl = document.getElementById("toastMessage");
+        msgEl.innerText = message;
+        box.classList.remove("hidden");
+        box.classList.add("flex");
+        setTimeout(function() {
+            box.classList.remove("opacity-0", "translate-y-2");
+        }, 10);
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function() {
+            box.classList.add("opacity-0", "translate-y-2");
+            setTimeout(function() {
+                box.classList.add("hidden");
+                box.classList.remove("flex");
+            }, 300);
+        }, 3200);
+    }
+
+    // แสดงคำทักทายและวันที่ภาษาไทยบน Sidebar
+    function updateGreetingAndDate() {
+        const now = new Date();
+        const hour = now.getHours();
+        let greeting = "สวัสดีตอนเช้า";
+        if (hour >= 12 && hour < 17) {
+            greeting = "สวัสดีตอนบ่าย";
+        } else if (hour >= 17) {
+            greeting = "สวัสดีตอนเย็น";
+        }
+
+        const days = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
+        const months = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+        const thaiYear = now.getFullYear() + 543;
+        const dateStr = days[now.getDay()] + "ที่ " + now.getDate() + " " + months[now.getMonth()] + " " + thaiYear;
+
+        document.getElementById("greetingText").innerText = greeting;
+        document.getElementById("thaiDateText").innerText = dateStr;
+    }
+
+    // เปิด/ปิด Sidebar
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar.classList.contains('w-60')) {
+            sidebar.classList.remove('w-60');
+            sidebar.classList.add('w-0');
+        } else {
+            sidebar.classList.remove('w-0');
+            sidebar.classList.add('w-60');
+        }
+    }
+
+    // เลื่อนหน้าจอลงไปยังตาราง KPI ด้านล่าง
+    function scrollToKpiTable() {
+        let el = document.getElementById("kpiTableSection");
+        if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }
+
+    // แสดง/ซ่อน Loading
+    function setLoading(show) {
+        let el = document.getElementById("loading");
+        if (show) {
+            el.classList.remove("hidden");
+            el.classList.add("flex");
+        } else {
+            el.classList.add("hidden");
+            el.classList.remove("flex");
+        }
+    }
+
+    // =========================================================================
+    // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บ
+    // =========================================================================
     window.onload = function() {
-        document.getElementById("loading").classList.remove("hidden");
-        document.getElementById("loading").classList.add("flex");
+        updateGreetingAndDate();
+        setLoading(true);
 
-        // ใช้ fetch () ดึงข้อมูลจาก API
         fetch(API_URL + "?action=getFileList")
             .then(function(res) { return res.json(); })
             .then(function(files) {
-                let navHtml = '';
-                
-                for (let i = 0; i < files.length; i++) {
-                    let f = files[i];
-                    navHtml += `
-                    <button id="nav-${f.id}" onclick="selectMenu('${f.id}', '${f.name}')" 
-                        class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left font-medium border-l-4 border-transparent text-white/70 hover:bg-white/5 hover:text-white">
-                        <svg class="w-5 h-5 opacity-70 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                        <span class="truncate">${f.name}</span>
-                    </button>`;
-                }
-                
-                document.getElementById("dynamicNavLinks").innerHTML = navHtml;
-                selectMenu('dashboard', '📊 Dashboard แสดงค่า KPI'); 
+                buildSidebarLinks(files);
+                selectMenu('dashboard', 'Dashboard แสดงค่า KPI');
             })
             .catch(function(err) {
-                console.error("Error Fetching:", err);
-                document.getElementById("loading").innerHTML = `
-                <div class="bg-white p-6 rounded-2xl shadow-lg text-center">
-                    <p class="text-rose-500 font-bold mb-2">ไม่สามารถดึงข้อมูลได้</p>
-                    <p class="text-sm text-slate-500">โปรดตรวจสอบลิงก์ API หรือการเชื่อมต่ออินเทอร์เน็ต</p>
-                </div>`;
+                console.warn("API unreachable, switching to Preview Mock Data:", err);
+                enablePreviewMode();
+                let fallbackFiles = [
+                    { name: "BackLog_ADS", id: "1PKMVSFCgBwU42JRLWflpJa89zG2EtZ0l43FSuDppfhY" },
+                    { name: "BackLog_ISU", id: "1zYbB18hl0hJ7kNY4lBSXVF53m0ZtXLE7cYCV4tKc2lI" },
+                    { name: "Waive มิเตอร์", id: "1MeYS4aTMpX5S7DE56whS21rPIp7Wa7-KsFm3nu0yd0g" },
+                    { name: "Waive หม้อแปลง", id: "1JgzqeXHKB_n5gWZu9hZgcU6RbgckSls3xdM7Nvf6U90" },
+                    { name: "ค่าผิดปกติ จาก OPSAonGIS", id: "1PwQbHXBAQlpdWlRS0TiNoIMeDblaDBZd_ZhnqiOxDYk" }
+                ];
+                buildSidebarLinks(fallbackFiles);
+                selectMenu('dashboard', 'Dashboard แสดงค่า KPI');
             });
     };
 
-    function handleDropdownChange() {
-        if (currentViewMode === "dashboard") {
-            loadDashboardData();
-        } else if (currentViewMode === "kpi") {
-            changeKpiMonth();
-        }
+    function enablePreviewMode() {
+        let banner = document.getElementById("mockBanner");
+        banner.classList.remove("hidden");
+        banner.classList.add("flex");
+        let badge = document.getElementById("modeBadge");
+        badge.innerText = "PREVIEW";
+        badge.classList.remove("bg-emerald-100", "text-emerald-700");
+        badge.classList.add("bg-amber-100", "text-amber-700");
     }
 
-    function handleSearch() {
-        if (currentViewMode === "kpi") {
-            renderKpiTable();
-        } else if (currentViewMode === "table") {
-            resetAndRender();
+    function buildSidebarLinks(files) {
+        let navHtml = '';
+        for (let i = 0; i < files.length; i++) {
+            let f = files[i];
+            navHtml += `
+            <button id="nav-${f.id}" onclick="selectMenu('${f.id}', '${f.name}')" 
+                class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all text-left text-xs md:text-sm">
+                <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-slate-50 border border-slate-200/70 text-slate-500 flex-shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </span>
+                <span class="truncate">${f.name}</span>
+            </button>`;
         }
+        document.getElementById("dynamicNavLinks").innerHTML = navHtml;
     }
 
+    // =========================================================================
+    // การเปลี่ยนเมนูหลัก (Dashboard + KPI Table หรือ หน้า Backlog / Waive)
+    // =========================================================================
     function selectMenu(value, titleName) {
         document.getElementById("currentPageTitle").innerText = titleName;
-        currentFileId = value; 
-        document.getElementById("search").value = ""; 
+        currentFileId = value;
+        document.getElementById("search").value = "";
 
         let navItems = document.querySelectorAll('.nav-item');
         for (let i = 0; i < navItems.length; i++) {
-            navItems[i].classList.remove('bg-white/10', 'border-peaGold', 'text-white');
-            navItems[i].classList.add('text-white/70', 'border-transparent');
+            navItems[i].classList.remove('active');
         }
-        
         let activeEl = document.getElementById('nav-' + value);
-        if(activeEl) {
-            activeEl.classList.remove('text-white/70', 'border-transparent');
-            activeEl.classList.add('bg-white/10', 'border-peaGold', 'text-white');
+        if (activeEl) {
+            activeEl.classList.add('active');
         }
 
-        // ซ่อนทุกหน้าก่อนเปิด
+        // ซ่อนทุกหน้าก่อน
         document.getElementById("dashboardSummaryView").classList.add("hidden");
-        document.getElementById("dashboardSummaryView").classList.remove("flex");
-        
         document.getElementById("tableView").classList.add("hidden");
         document.getElementById("tableView").classList.remove("flex");
-        
-        document.getElementById("kpiView").classList.add("hidden");
-        document.getElementById("kpiView").classList.remove("flex");
 
-        document.getElementById("summaryBtn").classList.add("hidden"); 
-        document.getElementById("exportBtn").classList.add("hidden");
-        document.getElementById("rowSelect").classList.add("hidden");
-        document.getElementById("searchContainer").classList.add("hidden");
-        document.getElementById("actionDivider").classList.add("hidden");
+        // ซ่อนปุ่มบน Header ก่อน
         document.getElementById("kpiDropdownContainer").classList.add("hidden");
+        document.getElementById("searchContainer").classList.add("hidden");
+        document.getElementById("summaryBtn").classList.add("hidden");
+        document.getElementById("summaryBtn").classList.remove("flex");
+        document.getElementById("exportBtn").classList.add("hidden");
+        document.getElementById("exportBtn").classList.remove("flex");
+        document.getElementById("rowSelect").classList.add("hidden");
 
         if (value === "dashboard") {
             currentViewMode = "dashboard";
             document.getElementById("dashboardSummaryView").classList.remove("hidden");
-            document.getElementById("dashboardSummaryView").classList.add("flex");
             document.getElementById("kpiDropdownContainer").classList.remove("hidden");
             
-            // รีเซ็ตให้กลับมา Tab 1 เสมอ
-            switchDashboardTab(1);
-            loadDashboardData();
-            
-        } else if (value === "kpi") {
-            currentViewMode = "kpi";
-            document.getElementById("kpiView").classList.remove("hidden");
-            document.getElementById("kpiView").classList.add("flex");
-            
-            document.getElementById("kpiDropdownContainer").classList.remove("hidden");
-            document.getElementById("searchContainer").classList.remove("hidden"); 
-            document.getElementById("exportBtn").classList.remove("hidden"); 
-            document.getElementById("exportBtn").classList.add("flex");
-            
-            changeKpiMonth(); 
-            
+            loadDashboardAndTableData();
         } else {
             currentViewMode = "table";
             document.getElementById("tableView").classList.remove("hidden");
             document.getElementById("tableView").classList.add("flex");
-            
+
+            document.getElementById("searchContainer").classList.remove("hidden");
             document.getElementById("summaryBtn").classList.remove("hidden");
             document.getElementById("summaryBtn").classList.add("flex");
-            
             document.getElementById("exportBtn").classList.remove("hidden");
             document.getElementById("exportBtn").classList.add("flex");
-            
             document.getElementById("rowSelect").classList.remove("hidden");
-            document.getElementById("searchContainer").classList.remove("hidden");
-            document.getElementById("actionDivider").classList.remove("hidden");
-            
+
             loadFile(0, value);
         }
     }
 
-    function loadDashboardData() {
+    // เมื่อเปลี่ยนเดือน/ไตรมาส ให้ดึงข้อมูลใหม่ทั้งกราฟ Dashboard 4 ตัว และตารางสรุปผลด้านล่างพร้อมกัน
+    function handleMonthChange() {
         let month = document.getElementById("kpiMonthSelect").value;
-        document.getElementById("loading").classList.remove("hidden"); 
-        document.getElementById("loading").classList.add("flex");
+        document.getElementById("heroMonthLabel").innerText = month;
+        loadDashboardAndTableData();
+    }
 
-        fetch(API_URL + "?action=getDashboardKpiData&month=" + encodeURIComponent(month))
-            .then(function(res) { return res.json(); })
-            .then(function(data) {
-                renderDashboardCharts(data);
-                document.getElementById("loading").classList.add("hidden"); 
-                document.getElementById("loading").classList.remove("flex");
+    // โหลดข้อมูลทั้ง Dashboard (4 กราฟ) และ KPI Table (ตารางด้านล่าง) พร้อมกัน
+    function loadDashboardAndTableData() {
+        let month = document.getElementById("kpiMonthSelect").value;
+        document.getElementById("heroMonthLabel").innerText = month;
+        setLoading(true);
+
+        let dashPromise = fetch(API_URL + "?action=getDashboardKpiData&month=" + encodeURIComponent(month))
+            .then(function(res) { return res.json(); });
+            
+        let tablePromise = fetch(API_URL + "?action=getKpiData&month=" + encodeURIComponent(month))
+            .then(function(res) { return res.json(); });
+
+        Promise.all([dashPromise, tablePromise])
+            .then(function(results) {
+                dashboardCache = results[0];
+                kpiRawData = results[1];
+
+                renderAllDashboardCharts(dashboardCache);
+                switchDashboardTab(activeDashboardTab);
+                renderKpiTableHeaderAndBody();
+                setLoading(false);
             })
             .catch(function(err) {
-                console.error("Error fetching dashboard data:", err);
-                document.getElementById("loading").classList.add("hidden"); 
-                document.getElementById("loading").classList.remove("flex");
+                console.warn("Using mock data for Dashboard & KPI Table:", err);
+                enablePreviewMode();
+                let mockBundle = generateMockKpiBundle(month);
+                dashboardCache = mockBundle.dashboard;
+                kpiRawData = mockBundle.table;
+
+                renderAllDashboardCharts(dashboardCache);
+                switchDashboardTab(activeDashboardTab);
+                renderKpiTableHeaderAndBody();
+                setLoading(false);
             });
     }
 
-    function renderDashboardCharts(data) {
-        if (!data || !data.meterData || !data.transformerData || !data.lowVoltageData || !data.sapData) return;
-        
-        let generateChart = function(chartInstance, canvasId, wrapperId, dataset) {
-            let labels = []; 
-            let values = []; 
-            let scores = [];
-            
-            for (let i = 0; i < dataset.length; i++) {
-                labels.push(dataset[i].label); 
-                values.push(dataset[i].value); 
-                scores.push(dataset[i].score); 
+    // =========================================================================
+    // สลับแท็บ 4 KPI บนหน้า Dashboard (สลับเฉพาะกราฟ เกณฑ์ และตัวเลข 3 การ์ด)
+    // =========================================================================
+    function switchDashboardTab(tabIndex) {
+        activeDashboardTab = tabIndex;
+        let cfg = KPI_CONFIGS[tabIndex];
+
+        for (let i = 1; i <= 4; i++) {
+            let panel = document.getElementById("dash-panel-" + i);
+            let btn = document.getElementById("btn-dash-" + i);
+            if (i === tabIndex) {
+                panel.classList.remove("hidden");
+                btn.classList.remove("bg-slate-50", "text-slate-600", "border", "border-slate-200", "hover:bg-peaSoft", "hover:text-pea");
+                btn.classList.add("bg-pea", "text-white", "shadow-sm");
+            } else {
+                panel.classList.add("hidden");
+                btn.classList.remove("bg-pea", "text-white", "shadow-sm");
+                btn.classList.add("bg-slate-50", "text-slate-600", "border", "border-slate-200", "hover:bg-peaSoft", "hover:text-pea");
             }
-            
+        }
+
+        // อัปเดตชื่อหัวข้อกราฟ
+        document.getElementById("activeChartTitle").innerText = cfg.title;
+
+        // อัปเดตเกณฑ์คะแนน 5 กล่องด้านล่างกราฟ (5 สีเขียว, ที่เหลือสีแดง)
+        let critHtml = "";
+        for (let c = 0; c < cfg.criteria.length; c++) {
+            let item = cfg.criteria[c];
+            let isFive = (item.score === 5);
+            let boxClass = isFive 
+                ? "bg-emerald-50/80 border-emerald-200 text-emerald-700" 
+                : "bg-rose-50/80 border-rose-200 text-rose-700";
+            let labelClass = isFive ? "text-emerald-600" : "text-rose-600";
+
+            critHtml += `
+            <div class="border p-2.5 rounded-xl text-center shadow-sm ${boxClass}">
+                <div class="text-[10px] font-bold uppercase tracking-wider mb-0.5 ${labelClass}">เกณฑ์ร้อยละ ${item.pct}</div>
+                <div class="text-lg md:text-xl font-black">${item.score} คะแนน</div>
+            </div>`;
+        }
+        document.getElementById("criteriaContainer").innerHTML = critHtml;
+
+        // อัปเดตการ์ดสรุปตัวเลข 3 ช่องด้านบน
+        if (dashboardCache && dashboardCache[cfg.dataKey]) {
+            updateHeroStats(dashboardCache[cfg.dataKey], cfg.shortName);
+        }
+    }
+
+    // คำนวณและอัปเดตการ์ดสรุปตัวเลข 3 ช่องด้านบน
+    function updateHeroStats(dataset, shortName) {
+        if (!dataset || dataset.length === 0) return;
+
+        let totalUnits = dataset.length;
+        let sumPct = 0;
+        let passCount = 0;
+        let failCount = 0;
+
+        for (let i = 0; i < totalUnits; i++) {
+            let v = parseFloat(dataset[i].value) || 0;
+            let s = parseFloat(dataset[i].score) || 0;
+            sumPct += v;
+            if (s >= 5) {
+                passCount++;
+            } else {
+                failCount++;
+            }
+        }
+
+        let avgPct = (sumPct / totalUnits).toFixed(2);
+        let passRatio = ((passCount / totalUnits) * 100).toFixed(0);
+        let failRatio = ((failCount / totalUnits) * 100).toFixed(0);
+
+        document.getElementById("statAvgPct").innerText = avgPct + "%";
+        document.getElementById("statActiveKpiName").innerText = shortName;
+        document.getElementById("statPassCount").innerText = passCount + " กฟฟ.";
+        document.getElementById("statPassPct").innerText = "คิดเป็น " + passRatio + "%";
+        document.getElementById("statFailCount").innerText = failCount + " กฟฟ.";
+        document.getElementById("statFailPct").innerText = "คิดเป็น " + failRatio + "%";
+    }
+
+    // วาดกราฟแท่งแนวตั้งทั้ง 4 ตัว (เลื่อนซ้าย-ขวาได้, 5=เขียว, <=4=แดง, เรียงน้อยไปมาก)
+    function renderAllDashboardCharts(data) {
+        if (!data || !data.meterData || !data.transformerData || !data.lowVoltageData || !data.sapData) return;
+
+        let buildChart = function(chartInstance, canvasId, wrapperId, dataset) {
+            let labels = [];
+            let values = [];
+            let scores = [];
+            let colors = [];
+
+            for (let i = 0; i < dataset.length; i++) {
+                labels.push(dataset[i].label);
+                values.push(dataset[i].value);
+                scores.push(dataset[i].score);
+                if (parseFloat(dataset[i].score) >= 5) {
+                    colors.push('#059669'); // สีเขียว (5 คะแนน)
+                } else {
+                    colors.push('#e11d48'); // สีแดง (<= 4 คะแนน)
+                }
+            }
+
             let ctx = document.getElementById(canvasId).getContext('2d');
             if (chartInstance) {
                 chartInstance.destroy();
             }
-            
-            let colors = [];
-            for (let j = 0; j < scores.length; j++) {
-                // 5 คะแนน = เขียว, นอกนั้น (4 ลงมา) = แดง
-                if (parseFloat(scores[j]) >= 5) {
-                    colors.push('#059669'); 
-                } else {
-                    colors.push('#e11d48'); 
-                }
-            }
-            
-            document.getElementById(wrapperId).style.height = Math.max(500, labels.length * 40) + 'px';
+
+            // กำหนดความกว้างตามจำนวน กฟฟ. เพื่อให้สไลด์ซ้าย-ขวาได้สวยงาม และความสูงคงที่
+            let wrapperEl = document.getElementById(wrapperId);
+            wrapperEl.style.width = Math.max(1200, labels.length * 54) + 'px';
+            wrapperEl.style.height = '390px';
 
             return new Chart(ctx, {
                 type: 'bar',
-                data: { 
-                    labels: labels, 
-                    datasets: [{ 
-                        label: 'ร้อยละความถูกต้อง', 
-                        data: values, 
-                        scoreData: scores, // แนบไปให้ Plugin ประมวลผล
-                        backgroundColor: colors, 
-                        borderRadius: 4, 
-                        maxBarThickness: 25 
-                    }] 
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'ร้อยละความถูกต้อง',
+                        data: values,
+                        scoreData: scores,
+                        backgroundColor: colors,
+                        borderRadius: { topLeft: 6, topRight: 6 },
+                        maxBarThickness: 30
+                    }]
                 },
-                // ยัด Plugin ลงไปเฉพาะในกราฟนี้ (ไม่กวนกราฟอื่น)
                 plugins: [textOnBarPlugin],
                 options: {
-                    indexAxis: 'y', 
-                    responsive: true, 
+                    indexAxis: 'x',
+                    responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { 
-                        legend: { display: false }, 
+                    layout: {
+                        padding: {
+                            top: 24
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
                         tooltip: {
-                            titleFont: { family: 'Sarabun', size: 14 },
-                            bodyFont: { family: 'Sarabun', size: 14, weight: 'bold' },
-                            padding: 12,
+                            titleFont: { family: 'Sarabun', size: 13 },
+                            bodyFont: { family: 'Sarabun', size: 13, weight: 'bold' },
+                            padding: 10,
                             cornerRadius: 8,
                             callbacks: {
                                 label: function(context) {
                                     let idx = context.dataIndex;
-                                    return `ร้อยละ: ${values[idx]}%  |  คะแนน KPI: ${scores[idx]}`;
+                                    return 'ร้อยละ: ' + values[idx] + '%  |  คะแนน KPI: ' + scores[idx];
                                 }
                             }
                         }
                     },
-                    scales: { 
-                        x: { max: 100, grid: { borderDash: [5, 5], color: '#e2e8f0' } }, 
-                        y: { grid: { display: false }, ticks: { font: { family: 'Sarabun', size: 13, weight: 'bold' }, color: '#334155', autoSkip: false } } 
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                font: { family: 'Sarabun', size: 11, weight: '600' },
+                                color: '#334155',
+                                autoSkip: false,
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 110,
+                            grid: { borderDash: [4, 4], color: '#e2e8f0' },
+                            ticks: {
+                                stepSize: 20,
+                                font: { family: 'Sarabun', size: 11, weight: 'bold' },
+                                color: '#64748b',
+                                callback: function(val) {
+                                    return val <= 100 ? val + '%' : '';
+                                }
+                            }
+                        }
                     }
                 }
             });
         };
 
-        // สั่งวาดกราฟทั้ง 4 ตัว
-        myDashboardChart1 = generateChart(myDashboardChart1, 'dashboardChart1', 'chartWrapper1', data.meterData);
-        myDashboardChart2 = generateChart(myDashboardChart2, 'dashboardChart2', 'chartWrapper2', data.transformerData);
-        myDashboardChart3 = generateChart(myDashboardChart3, 'dashboardChart3', 'chartWrapper3', data.lowVoltageData);
-        myDashboardChart4 = generateChart(myDashboardChart4, 'dashboardChart4', 'chartWrapper4', data.sapData);
+        myDashboardChart1 = buildChart(myDashboardChart1, 'dashboardChart1', 'chartWrapper1', data.meterData);
+        myDashboardChart2 = buildChart(myDashboardChart2, 'dashboardChart2', 'chartWrapper2', data.transformerData);
+        myDashboardChart3 = buildChart(myDashboardChart3, 'dashboardChart3', 'chartWrapper3', data.lowVoltageData);
+        myDashboardChart4 = buildChart(myDashboardChart4, 'dashboardChart4', 'chartWrapper4', data.sapData);
     }
 
-    function changeKpiMonth() {
-        let month = document.getElementById("kpiMonthSelect").value;
-        document.getElementById("loading").classList.remove("hidden"); 
-        document.getElementById("loading").classList.add("flex");
+    // =========================================================================
+    // แสดงผลตาราง KPI ด้านล่างหน้า Dashboard (ยืดลงสุด ไม่สไลด์แยก ตัวอักษรกระชับ)
+    // =========================================================================
+    function renderKpiTableHeaderAndBody() {
+        if (!kpiRawData || !kpiRawData.values || kpiRawData.values.length === 0) return;
 
-        fetch(API_URL + "?action=getKpiData&month=" + encodeURIComponent(month))
-            .then(function(res) { return res.json(); })
-            .then(function(res) {
-                if(res && res.values && res.values.length > 0) {
-                    kpiRawData = res; 
-                    
-                    let headHtml = "<tr>";
-                    for (let i = 0; i < res.values[0].length; i++) {
-                        let bg = res.backgrounds[0][i]; 
-                        let fc = res.fontColors[0][i];
-                        let h = res.values[0][i];
-                        headHtml += `<th class="px-6 py-4 font-bold border-x border-slate-300 text-center" style="background-color: ${bg}; color: ${fc};">${h}</th>`;
-                    }
-                    document.getElementById("kpiThead").innerHTML = headHtml + "</tr>";
+        let headHtml = "<tr>";
+        for (let i = 0; i < kpiRawData.values[0].length; i++) {
+            let bg = kpiRawData.backgrounds[0][i];
+            let fc = kpiRawData.fontColors[0][i];
+            let h = kpiRawData.values[0][i];
+            headHtml += `<th class="px-1.5 py-2 font-bold border-x border-slate-300 text-center leading-tight" style="background-color: ${bg}; color: ${fc};">${h}</th>`;
+        }
+        document.getElementById("kpiThead").innerHTML = headHtml + "</tr>";
 
-                    renderKpiTable(); 
-                }
-                document.getElementById("loading").classList.add("hidden"); 
-                document.getElementById("loading").classList.remove("flex");
-            })
-            .catch(function(err) {
-                console.error("Error fetching KPI Data:", err);
-                document.getElementById("loading").classList.add("hidden"); 
-                document.getElementById("loading").classList.remove("flex");
-            });
+        renderKpiTable();
     }
 
     function renderKpiTable() {
         if (!kpiRawData || !kpiRawData.values) return;
-        
-        let searchTerm = document.getElementById("search").value.toUpperCase();
-        let data = kpiRawData.values; 
-        let bgs = kpiRawData.backgrounds; 
+
+        let searchTerm = document.getElementById("kpiSearch").value.toUpperCase();
+        let data = kpiRawData.values;
+        let bgs = kpiRawData.backgrounds;
         let fcs = kpiRawData.fontColors;
 
         let bodyHtml = "";
-        
+
         for (let i = 1; i < data.length; i++) {
             let row = data[i];
-            let strA = String(row[0] || "").trim(); 
-            let strB = String(row[1] || "").trim(); 
+            let strA = String(row[0] || "").trim();
+            let strB = String(row[1] || "").trim();
             let strC = String(row[2] || "").trim();
-            let textToMatch = strA + strB + strC; 
-            
+            let textToMatch = strA + strB + strC;
+
             if (searchTerm !== "" && !row.join(" ").toUpperCase().includes(searchTerm)) {
                 continue;
             }
-            
+
             bodyHtml += `<tr class="kpi-row transition-colors border-b border-slate-300">`;
-            
+
             if (textToMatch.includes("รวม กฟฟ.") || textToMatch.includes("กฟก.3")) {
                 let mergeText = textToMatch;
                 let bg = bgs[i][0] !== '#ffffff' ? bgs[i][0] : (bgs[i][1] !== '#ffffff' ? bgs[i][1] : bgs[i][2]);
                 let fc = fcs[i][0];
-                
-                bodyHtml += `<td colspan="3" class="px-6 py-2.5 border-x border-slate-300 text-center font-extrabold text-[15px] shadow-sm" style="background-color: ${bg}; color: ${fc};">${mergeText}</td>`;
-                
+
+                bodyHtml += `<td colspan="3" class="px-1.5 py-1.5 border-x border-slate-300 text-center font-extrabold text-[11px]" style="background-color: ${bg}; color: ${fc};">${mergeText}</td>`;
+
                 for (let j = 3; j < 11; j++) {
-                    bodyHtml += `<td class="px-6 py-2.5 border-x border-slate-300 text-center font-bold text-[14px]" style="background-color: ${bgs[i][j]}; color: ${fcs[i][j]};">${row[j]}</td>`;
+                    bodyHtml += `<td class="px-1.5 py-1.5 border-x border-slate-300 text-center font-bold text-[11px]" style="background-color: ${bgs[i][j]}; color: ${fcs[i][j]};">${row[j]}</td>`;
                 }
             } else {
                 for (let colIndex = 0; colIndex < row.length; colIndex++) {
                     let cell = row[colIndex];
-                    let bg = bgs[i][colIndex]; 
+                    let bg = bgs[i][colIndex];
                     let fc = fcs[i][colIndex];
-                    let align = colIndex === 2 ? "text-left font-medium" : "text-center";
-                    
-                    bodyHtml += `<td class="px-6 py-2.5 border-x border-slate-300 ${align}" style="background-color: ${bg}; color: ${fc};">${cell}</td>`;
+                    let align = (colIndex === 2) ? "text-left font-medium" : "text-center";
+
+                    bodyHtml += `<td class="px-1.5 py-1 border-x border-slate-300 text-[11px] ${align}" style="background-color: ${bg}; color: ${fc};">${cell}</td>`;
                 }
             }
-            
+
             bodyHtml += "</tr>";
         }
-        
+
         document.getElementById("kpiTbody").innerHTML = bodyHtml;
     }
 
+    // =========================================================================
+    // ระบบหน้า BACKLOG / WAIVE / OPSAonGIS (คงฟังก์ชันเดิมครบ 100%)
+    // =========================================================================
     function loadFile(sheetIdx, overrideFileId) {
-        document.getElementById("loading").classList.remove("hidden"); 
-        document.getElementById("loading").classList.add("flex");
-        
+        setLoading(true);
         currentFileId = overrideFileId || currentFileId;
-        
-        fetch(`${API_URL}?action=getSheetData&fileId=${currentFileId}&sheetIndex=${sheetIdx}`)
+
+        fetch(API_URL + "?action=getSheetData&fileId=" + currentFileId + "&sheetIndex=" + sheetIdx)
             .then(function(res) { return res.json(); })
             .then(function(res) {
-                allData = res.values; 
-                currentSheetName = res.currentSheetName;
-                
-                let tabHtml = "";
-                
-                if (res.allSheets.length > 1) {
-                    for (let idx = 0; idx < Math.min(res.allSheets.length, 2); idx++) {
-                        let name = res.allSheets[idx];
-                        let activeClass = (idx === sheetIdx) ? 'bg-pea text-white shadow-md' : 'bg-white text-slate-600 border border-slate-300 hover:bg-slate-50';
-                        tabHtml += `<button class="px-5 py-2 rounded-xl text-sm font-bold transition-all duration-200 ${activeClass}" onclick="loadFile(${idx}, '${currentFileId}')">${name}</button>`;
-                    }
-                }
-                
-                document.getElementById("tabArea").innerHTML = tabHtml;
-                
-                let headHtml = "<tr>";
-                if(allData.length > 0) { 
-                    for (let hIndex = 0; hIndex < allData[0].length; hIndex++) {
-                        headHtml += `<th class="px-5 py-4 whitespace-nowrap">${allData[0][hIndex]}</th>`;
-                    }
-                }
-                document.getElementById("thead").innerHTML = headHtml + "</tr>";
-                
-                document.getElementById("search").value = ""; 
-                resetAndRender();
-                
-                document.getElementById("loading").classList.add("hidden"); 
-                document.getElementById("loading").classList.remove("flex");
+                applySheetResponse(res, sheetIdx);
+                setLoading(false);
             })
             .catch(function(err) {
-                console.error("Error fetching file:", err);
-                document.getElementById("loading").classList.add("hidden"); 
-                document.getElementById("loading").classList.remove("flex");
+                console.warn("Using mock backlog data for preview:", err);
+                enablePreviewMode();
+                let mockRes = generateMockBacklogData(currentFileId, sheetIdx);
+                applySheetResponse(mockRes, sheetIdx);
+                setLoading(false);
             });
     }
 
-    function openSummaryModal() {
-        if (filteredData.length === 0 || allData.length <= 1) { 
-            alert("ไม่พบข้อมูล กรุณารอโหลดหรือยกเลิกการค้นหาก่อนครับ"); 
-            return; 
+    function applySheetResponse(res, sheetIdx) {
+        allData = res.values;
+        currentSheetName = res.currentSheetName;
+
+        let tabHtml = "";
+        if (res.allSheets && res.allSheets.length > 1) {
+            for (let idx = 0; idx < Math.min(res.allSheets.length, 2); idx++) {
+                let name = res.allSheets[idx];
+                let activeClass = (idx === sheetIdx)
+                    ? 'bg-pea text-white shadow-sm'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-peaSoft hover:text-pea';
+                tabHtml += `<button class="px-4 py-1.5 rounded-xl text-xs md:text-sm font-bold transition-all ${activeClass}" onclick="loadFile(${idx}, '${currentFileId}')">${name}</button>`;
+            }
         }
-        
-        let headers = allData[0]; 
-        let targetColIndex = -1; 
-        let expectedColName = ""; 
-        let fileNameToCheck = currentFileId; 
-        
+        document.getElementById("tabArea").innerHTML = tabHtml;
+
+        let headHtml = "<tr>";
+        if (allData.length > 0) {
+            for (let hIndex = 0; hIndex < allData[0].length; hIndex++) {
+                headHtml += `<th class="px-4 py-3 whitespace-nowrap">${allData[0][hIndex]}</th>`;
+            }
+        }
+        document.getElementById("thead").innerHTML = headHtml + "</tr>";
+
+        document.getElementById("search").value = "";
+        resetAndRender();
+    }
+
+    function openSummaryModal() {
+        if (filteredData.length === 0 || allData.length <= 1) {
+            showToast("ไม่พบข้อมูล กรุณารอโหลดหรือยกเลิกการค้นหาก่อนครับ");
+            return;
+        }
+
+        let headers = allData[0];
+        let targetColIndex = -1;
+        let expectedColName = "";
+        let fileNameToCheck = currentFileId;
+
         if (fileNameToCheck === "1PKMVSFCgBwU42JRLWflpJa89zG2EtZ0l43FSuDppfhY") {
             expectedColName = "สำนักงาน(ADS)";
-        } else if (fileNameToCheck === "1zYbB18hl0hJ7kNY4lBSXVF53m0ZtXLE7cYCV4tKc2lI") { 
+        } else if (fileNameToCheck === "1zYbB18hl0hJ7kNY4lBSXVF53m0ZtXLE7cYCV4tKc2lI") {
             if (currentSheetName.includes("20%")) {
-                expectedColName = "สำนักงาน"; 
+                expectedColName = "สำนักงาน";
             } else {
-                expectedColName = "สำนักงาน(ISU)"; 
+                expectedColName = "สำนักงาน(ISU)";
             }
         } else if (fileNameToCheck === "1MeYS4aTMpX5S7DE56whS21rPIp7Wa7-KsFm3nu0yd0g" || fileNameToCheck === "1JgzqeXHKB_n5gWZu9hZgcU6RbgckSls3xdM7Nvf6U90") {
             expectedColName = "สังกัด กฟฟ.";
         } else if (fileNameToCheck === "1PwQbHXBAQlpdWlRS0TiNoIMeDblaDBZd_ZhnqiOxDYk") {
             expectedColName = "กฟฟ.";
-        } else { 
-            expectedColName = "สำนักงาน"; 
+        } else {
+            expectedColName = "สำนักงาน";
             let foundExpected = false;
             for (let f = 0; f < headers.length; f++) {
                 if (String(headers[f]).trim() === expectedColName) foundExpected = true;
             }
-            if(!foundExpected) {
+            if (!foundExpected) {
                 expectedColName = "กฟฟ.";
             }
         }
 
-        for (let i = 0; i < headers.length; i++) { 
-            if (String(headers[i]).trim() === expectedColName) { 
-                targetColIndex = i; 
-                break; 
-            } 
+        for (let i = 0; i < headers.length; i++) {
+            if (String(headers[i]).trim() === expectedColName) {
+                targetColIndex = i;
+                break;
+            }
         }
 
-        let modal = document.getElementById("summaryModal"); 
+        let modal = document.getElementById("summaryModal");
         let modalContent = document.getElementById("summaryModalContent");
-        
-        modal.classList.remove("hidden"); 
+        modal.classList.remove("hidden");
         modal.classList.add("flex");
-        
+
         let htmlContent = "";
-        
+
         if (targetColIndex === -1) {
-            document.getElementById("summaryColInfo").innerText = `⚠️ ไม่พบชื่อคอลัมน์ "${expectedColName}"`;
+            document.getElementById("summaryColInfo").innerText = '⚠️ ไม่พบชื่อคอลัมน์ "' + expectedColName + '"';
             htmlContent = `
             <div class="flex flex-col items-center justify-center p-12 text-slate-400">
                 <svg class="w-16 h-16 mb-4 opacity-50 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
                 </svg>
+                <p class="text-sm font-medium">ไม่พบคอลัมน์ "${expectedColName}" ในชีทนี้</p>
             </div>`;
             document.getElementById("summaryModalBody").innerHTML = htmlContent;
         } else {
-            let colName = headers[targetColIndex]; 
-            document.getElementById("summaryColInfo").innerText = `วิเคราะห์ตาม: "${colName}"`;
-            
-            let counts = {}; 
+            let colName = headers[targetColIndex];
+            document.getElementById("summaryColInfo").innerText = 'วิเคราะห์ตาม: "' + colName + '"';
+
+            let counts = {};
             let totalValidItems = 0;
-            
+
             for (let d = 0; d < filteredData.length; d++) {
                 let row = filteredData[d];
                 let officeName = row[targetColIndex];
                 if (officeName === undefined || officeName === null) {
-                    officeName = ""; 
+                    officeName = "";
                 }
                 officeName = String(officeName).trim();
-                
-                if (currentFileId === "1PwQbHXBAQlpdWlRS0TiNoIMeDblaDBZd_ZhnqiOxDYk") { 
-                    if (officeName === "-" || officeName === "") continue; 
-                } else { 
-                    if(officeName === "-" || officeName === "") {
-                        officeName = "ไม่ระบุ/ว่างเปล่า"; 
+
+                if (currentFileId === "1PwQbHXBAQlpdWlRS0TiNoIMeDblaDBZd_ZhnqiOxDYk") {
+                    if (officeName === "-" || officeName === "") continue;
+                } else {
+                    if (officeName === "-" || officeName === "") {
+                        officeName = "ไม่ระบุ/ว่างเปล่า";
                     }
                 }
-                
+
                 if (counts[officeName] === undefined) {
                     counts[officeName] = 0;
                 }
-                counts[officeName] = counts[officeName] + 1; 
+                counts[officeName] = counts[officeName] + 1;
                 totalValidItems++;
             }
 
@@ -957,48 +1267,43 @@
             sortedOffices.sort(function(a, b) {
                 return b[1] - a[1];
             });
-            
-            let chartLabels = []; 
+
+            let chartLabels = [];
             let chartData = [];
             const baseColors = ['#74045f', '#f59e0b', '#9d2884', '#0ea5e9', '#10b981', '#f43f5e', '#8b5cf6', '#eab308', '#64748b', '#0f766e', '#be123c', '#4338ca'];
             let chartColors = [];
 
-            let listHtml = `<div class="flex flex-col gap-3 h-[40vh] lg:h-auto lg:max-h-[60vh] overflow-y-auto custom-scrollbar pr-2">`;
-            
+            let listHtml = `<div class="flex flex-col gap-2.5 h-[40vh] lg:h-auto lg:max-h-[60vh] overflow-y-auto custom-scrollbar pr-2">`;
+
             for (let s = 0; s < sortedOffices.length; s++) {
                 let name = sortedOffices[s][0];
                 let count = sortedOffices[s][1];
                 let idx = s;
-                
-                chartLabels.push(name); 
+
+                chartLabels.push(name);
                 chartData.push(count);
-                
-                let badgeColor = baseColors[idx % baseColors.length]; 
+
+                let badgeColor = baseColors[idx % baseColors.length];
                 chartColors.push(badgeColor);
-                
-                let rankStyle = "border-slate-100 bg-white hover:bg-slate-50"; 
-                
-                if (name !== "ไม่ระบุ/ว่างเปล่า") { 
-                    if (idx === 0) {
-                        rankStyle = "border-pea/30 bg-pea/5 shadow-sm"; 
-                    } else if (idx === 1) {
-                        rankStyle = "border-amber-200 bg-amber-50 shadow-sm"; 
-                    } else if (idx === 2) {
-                        rankStyle = "border-sky-200 bg-sky-50 shadow-sm"; 
-                    }
+
+                let rankStyle = "border-slate-100 bg-white hover:bg-slate-50";
+                if (name !== "ไม่ระบุ/ว่างเปล่า") {
+                    if (idx === 0) rankStyle = "border-pea/30 bg-pea/5 shadow-sm";
+                    else if (idx === 1) rankStyle = "border-amber-200 bg-amber-50 shadow-sm";
+                    else if (idx === 2) rankStyle = "border-sky-200 bg-sky-50 shadow-sm";
                 }
-                
-                let rankBadge = name !== "ไม่ระบุ/ว่างเปล่า" 
-                    ? `<div class="w-4 h-4 rounded-full mx-auto" style="background-color: ${badgeColor};"></div>` 
+
+                let rankBadge = (name !== "ไม่ระบุ/ว่างเปล่า")
+                    ? `<div class="w-4 h-4 rounded-full mx-auto" style="background-color: ${badgeColor};"></div>`
                     : `<span class="text-slate-300">➖</span>`;
-                    
+
                 listHtml += `
-                <div class="flex items-center justify-between p-3 border rounded-2xl transition-colors ${rankStyle}">
-                    <div class="flex items-center gap-3 pr-4">
-                        <div class="w-6 flex-shrink-0 text-center">${rankBadge}</div>
-                        <div class="font-semibold text-slate-700 text-sm leading-snug">${name}</div>
+                <div class="flex items-center justify-between p-2.5 border rounded-2xl transition-colors ${rankStyle}">
+                    <div class="flex items-center gap-3 pr-3">
+                        <div class="w-5 flex-shrink-0 text-center">${rankBadge}</div>
+                        <div class="font-semibold text-slate-700 text-xs md:text-sm leading-snug">${name}</div>
                     </div>
-                    <div class="flex-shrink-0 font-bold text-pea bg-white border border-pea/20 px-4 py-1.5 rounded-xl shadow-sm text-base">
+                    <div class="flex-shrink-0 font-bold text-pea bg-white border border-pea/20 px-3.5 py-1 rounded-xl shadow-sm text-sm">
                         ${count}
                     </div>
                 </div>`;
@@ -1008,9 +1313,9 @@
             let chartWidth = Math.max(800, chartLabels.length * 55);
 
             htmlContent = `
-            <div class="flex flex-col lg:flex-row gap-8 items-start w-full">
-                <div class="w-full lg:w-8/12 flex flex-col p-4 bg-slate-50 rounded-[2rem] border border-slate-100">
-                    <p class="mb-4 text-sm font-bold text-slate-500 text-center">ยอดรวมทั้งหมด <span class="text-2xl font-black text-pea">${totalValidItems.toLocaleString()}</span> รายการ</p>
+            <div class="flex flex-col lg:flex-row gap-6 items-start w-full">
+                <div class="w-full lg:w-8/12 flex flex-col p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <p class="mb-3 text-sm font-bold text-slate-500 text-center">ยอดรวมทั้งหมด <span class="text-2xl font-black text-pea">${totalValidItems.toLocaleString()}</span> รายการ</p>
                     <div class="w-full overflow-x-auto custom-scrollbar pb-4">
                         <div style="width: ${chartWidth}px; height: 380px;">
                             <canvas id="peaBarChart"></canvas>
@@ -1021,213 +1326,328 @@
                     ${listHtml}
                 </div>
             </div>`;
-            
-            document.getElementById("summaryTotalCount").innerText = `พบข้อมูลรวม ${totalValidItems.toLocaleString()} รายการ`;
+
+            document.getElementById("summaryTotalCount").innerText = "พบข้อมูลรวม " + totalValidItems.toLocaleString() + " รายการ";
             document.getElementById("summaryModalBody").innerHTML = htmlContent;
 
             setTimeout(function() {
                 let canvasEl = document.getElementById('peaBarChart');
-                if(!canvasEl) return; 
-                
+                if (!canvasEl) return;
+
                 let ctx = canvasEl.getContext('2d');
                 if (myChartInstance) {
-                    myChartInstance.destroy(); 
+                    myChartInstance.destroy();
                 }
-                
-                // ไม่มีการใช้งาน textOnBarPlugin ที่นี่!
+
+                // แยกขาดจาก textOnBarPlugin 100%
                 myChartInstance = new Chart(ctx, {
-                    type: 'bar', 
-                    data: { 
-                        labels: chartLabels, 
-                        datasets: [{ 
-                            data: chartData, 
-                            backgroundColor: chartColors, 
-                            borderRadius: 4, 
-                            maxBarThickness: 45 
-                        }] 
+                    type: 'bar',
+                    data: {
+                        labels: chartLabels,
+                        datasets: [{
+                            data: chartData,
+                            backgroundColor: chartColors,
+                            borderRadius: 4,
+                            maxBarThickness: 45
+                        }]
                     },
                     options: {
-                        responsive: true, 
-                        maintainAspectRatio: false, 
-                        plugins: { 
-                            legend: { display: false }, 
-                            tooltip: { 
-                                titleFont: { family: 'Sarabun', size: 14 }, 
-                                bodyFont: { family: 'Sarabun', size: 15, weight: 'bold' }, 
-                                backgroundColor: 'rgba(116, 4, 95, 0.9)', 
-                                padding: 12, 
-                                cornerRadius: 8 
-                            } 
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                titleFont: { family: 'Sarabun', size: 14 },
+                                bodyFont: { family: 'Sarabun', size: 15, weight: 'bold' },
+                                backgroundColor: 'rgba(116, 4, 95, 0.9)',
+                                padding: 12,
+                                cornerRadius: 8
+                            }
                         },
-                        scales: { 
-                            x: { 
-                                grid: { display: false }, 
-                                ticks: { 
-                                    font: { family: 'Sarabun', size: 12 }, 
-                                    autoSkip: false, 
-                                    maxRotation: 45, 
-                                    minRotation: 45 
-                                } 
-                            }, 
-                            y: { 
-                                beginAtZero: true, 
-                                grid: { borderDash: [5, 5] }, 
-                                ticks: { font: { family: 'Sarabun', size: 12 } } 
-                            } 
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: {
+                                    font: { family: 'Sarabun', size: 12 },
+                                    autoSkip: false,
+                                    maxRotation: 45,
+                                    minRotation: 45
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                grid: { borderDash: [5, 5] },
+                                ticks: { font: { family: 'Sarabun', size: 12 } }
+                            }
                         }
                     }
                 });
-            }, 150); 
+            }, 150);
         }
-        
-        setTimeout(function() { 
-            modal.classList.remove("opacity-0"); 
-            modalContent.classList.remove("scale-95", "opacity-0"); 
-            modalContent.classList.add("scale-100", "opacity-100"); 
+
+        setTimeout(function() {
+            modal.classList.remove("opacity-0");
+            modalContent.classList.remove("scale-95", "opacity-0");
+            modalContent.classList.add("scale-100", "opacity-100");
         }, 10);
     }
 
     function closeSummaryModal() {
-        let modal = document.getElementById("summaryModal"); 
+        let modal = document.getElementById("summaryModal");
         let modalContent = document.getElementById("summaryModalContent");
-        
-        modal.classList.remove("opacity-100"); 
+
+        modal.classList.remove("opacity-100");
         modal.classList.add("opacity-0");
-        
-        modalContent.classList.remove("scale-100", "opacity-100"); 
+
+        modalContent.classList.remove("scale-100", "opacity-100");
         modalContent.classList.add("scale-95", "opacity-0");
-        
-        setTimeout(function() { 
-            modal.classList.add("hidden"); 
-            modal.classList.remove("flex"); 
+
+        setTimeout(function() {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
         }, 300);
     }
 
-    function exportToExcel() {
+    function exportToExcel(mode) {
         let wb = XLSX.utils.book_new();
-        
-        if (currentViewMode === "kpi" || currentViewMode === "dashboard") {
-            if (!kpiRawData) return;
+
+        if (mode === "kpi") {
+            if (!kpiRawData || !kpiRawData.values) {
+                showToast("ยังไม่มีข้อมูลตาราง KPI สำหรับส่งออกครับ");
+                return;
+            }
             let ws = XLSX.utils.aoa_to_sheet(kpiRawData.values);
             XLSX.utils.book_append_sheet(wb, ws, "KPI_Data");
+            XLSX.writeFile(wb, "GISC3_KPI_" + document.getElementById("kpiMonthSelect").value + ".xlsx");
         } else {
-            if (filteredData.length === 0) return;
+            if (filteredData.length === 0) {
+                showToast("ไม่พบข้อมูลสำหรับส่งออก Excel ครับ");
+                return;
+            }
             let exportData = [allData[0]];
             for (let i = 0; i < filteredData.length; i++) {
                 exportData.push(filteredData[i]);
             }
             let ws = XLSX.utils.aoa_to_sheet(exportData);
             XLSX.utils.book_append_sheet(wb, ws, "Backlog_Data");
+            XLSX.writeFile(wb, "GISC3_Report_" + new Date().toLocaleDateString() + ".xlsx");
         }
-        
-        XLSX.writeFile(wb, `GISC3_Report_${new Date().toLocaleDateString()}.xlsx`);
     }
 
-    function updateRowsPerPage() { 
-        let val = document.getElementById("rowSelect").value; 
-        
-        if (val === "all") { 
-            rowsPerPage = 999999; 
-        } else { 
-            rowsPerPage = parseInt(val); 
-        } 
-        
-        resetAndRender(); 
+    function updateRowsPerPage() {
+        let val = document.getElementById("rowSelect").value;
+        if (val === "all") {
+            rowsPerPage = 999999;
+        } else {
+            rowsPerPage = parseInt(val);
+        }
+        resetAndRender();
     }
 
-    function resetAndRender() { 
-        currentPage = 1; 
-        renderTable(); 
+    function resetAndRender() {
+        currentPage = 1;
+        renderTable();
     }
 
-    function changePage(step) { 
-        currentPage += step; 
-        renderTable(); 
+    function changePage(step) {
+        currentPage += step;
+        renderTable();
     }
 
     function renderTable() {
-        let searchTerm = document.getElementById("search").value.toUpperCase(); 
+        let searchTerm = document.getElementById("search").value.toUpperCase();
         let opsaColIndex = -1;
-        
+
         if (currentFileId === "1PwQbHXBAQlpdWlRS0TiNoIMeDblaDBZd_ZhnqiOxDYk" && allData.length > 0) {
-            let headers = allData[0]; 
-            for (let i = 0; i < headers.length; i++) { 
-                if (String(headers[i]).trim() === "กฟฟ.") { 
-                    opsaColIndex = i; 
-                    break; 
-                } 
+            let headers = allData[0];
+            for (let i = 0; i < headers.length; i++) {
+                if (String(headers[i]).trim() === "กฟฟ.") {
+                    opsaColIndex = i;
+                    break;
+                }
             }
         }
 
         filteredData = [];
         for (let r = 1; r < allData.length; r++) {
             let row = allData[r];
-            
-            if (currentFileId === "1PwQbHXBAQlpdWlRS0TiNoIMeDblaDBZd_ZhnqiOxDYk") { 
-                let val = opsaColIndex !== -1 ? row[opsaColIndex] : row[0]; 
-                
-                if (val === undefined || val === null) continue; 
-                
-                let strVal = String(val).trim(); 
-                if (strVal === "" || strVal === "-") continue; 
+
+            if (currentFileId === "1PwQbHXBAQlpdWlRS0TiNoIMeDblaDBZd_ZhnqiOxDYk") {
+                let val = (opsaColIndex !== -1) ? row[opsaColIndex] : row[0];
+                if (val === undefined || val === null) continue;
+                let strVal = String(val).trim();
+                if (strVal === "" || strVal === "-") continue;
             }
-            
+
             let rowString = row.join(" ").toUpperCase();
             if (rowString.includes(searchTerm)) {
                 filteredData.push(row);
             }
         }
 
-        let totalItems = filteredData.length; 
+        let totalItems = filteredData.length;
         let totalPages = Math.ceil(totalItems / rowsPerPage) || 1;
-        let startItem = (currentPage - 1) * rowsPerPage + 1; 
+        let startItem = (currentPage - 1) * rowsPerPage + 1;
         let endItem = Math.min(currentPage * rowsPerPage, totalItems);
-        
-        if (totalItems === 0) { 
-            startItem = 0; 
-            endItem = 0; 
+
+        if (totalItems === 0) {
+            startItem = 0;
+            endItem = 0;
         }
 
-        document.getElementById("totalItemsInfo").innerText = `แสดง ${startItem} ถึง ${endItem} จากทั้งหมด ${totalItems} รายการ`;
-        document.getElementById("prevBtn").disabled = (currentPage === 1); 
-        document.getElementById("nextBtn").disabled = (currentPage === totalPages); 
-        document.getElementById("pageInfo").innerText = `หน้า ${currentPage} จาก ${totalPages}`;
+        document.getElementById("totalItemsInfo").innerText = "แสดง " + startItem + " ถึง " + endItem + " จากทั้งหมด " + totalItems + " รายการ";
+        document.getElementById("prevBtn").disabled = (currentPage === 1);
+        document.getElementById("nextBtn").disabled = (currentPage === totalPages);
+        document.getElementById("pageInfo").innerText = "หน้า " + currentPage + " จาก " + totalPages;
 
-        let start = (currentPage - 1) * rowsPerPage; 
+        let start = (currentPage - 1) * rowsPerPage;
         let pageItems = filteredData.slice(start, start + rowsPerPage);
-        
+
         let bodyHtml = "";
-        
+
         for (let p = 0; p < pageItems.length; p++) {
             let row = pageItems[p];
             bodyHtml += `<tr class="hover:bg-pea/5 transition-colors duration-150 border-b border-slate-100 last:border-b-0">`;
-            
+
             for (let index = 0; index < row.length; index++) {
                 let cell = row[index];
-                let cls = "px-5 py-3 whitespace-nowrap"; 
+                let cls = "px-4 py-2.5 whitespace-nowrap";
                 let highlight = "";
-                
+
                 if (currentFileId === "1PKMVSFCgBwU42JRLWflpJa89zG2EtZ0l43FSuDppfhY") {
-                    if(index == 4 || index == 5) highlight = "bg-blue-50/80 text-blue-700 font-medium"; 
-                    if(index == 6 || index == 7) highlight = "bg-amber-50/80 text-amber-700 font-medium"; 
-                    if(index == 8 || index == 9) highlight = "bg-rose-50/80 text-rose-700 font-medium";
+                    if (index == 4 || index == 5) highlight = "bg-blue-50/80 text-blue-700 font-medium";
+                    if (index == 6 || index == 7) highlight = "bg-amber-50/80 text-amber-700 font-medium";
+                    if (index == 8 || index == 9) highlight = "bg-rose-50/80 text-rose-700 font-medium";
                 } else if (currentFileId === "1zYbB18hl0hJ7kNY4lBSXVF53m0ZtXLE7cYCV4tKc2lI") {
-                    if (currentSheetName.includes("80%")) { 
-                        if(index == 5 || index == 6) highlight = "bg-blue-50/80 text-blue-700 font-medium"; 
-                        if(index == 7 || index == 8) highlight = "bg-amber-50/80 text-amber-700 font-medium"; 
-                        if(index == 9 || index == 10) highlight = "bg-rose-50/80 text-rose-700 font-medium"; 
-                    } else if (currentSheetName.includes("20%")) { 
-                        if(index == 6 || index == 7) highlight = "bg-rose-50/80 text-rose-700 font-medium"; 
+                    if (currentSheetName.includes("80%")) {
+                        if (index == 5 || index == 6) highlight = "bg-blue-50/80 text-blue-700 font-medium";
+                        if (index == 7 || index == 8) highlight = "bg-amber-50/80 text-amber-700 font-medium";
+                        if (index == 9 || index == 10) highlight = "bg-rose-50/80 text-rose-700 font-medium";
+                    } else if (currentSheetName.includes("20%")) {
+                        if (index == 6 || index == 7) highlight = "bg-rose-50/80 text-rose-700 font-medium";
                     }
                 }
-                
+
                 bodyHtml += `<td class="${cls} ${highlight}">${cell}</td>`;
             }
-            
+
             bodyHtml += "</tr>";
         }
-        
+
         document.getElementById("tbody").innerHTML = bodyHtml;
+    }
+
+    // =========================================================================
+    // ชุดข้อมูลจำลอง (ทำงานเฉพาะเวลาเปิด Preview ใน Canvas ที่ติดข้อจำกัดเน็ต)
+    // =========================================================================
+    function generateMockKpiBundle(month) {
+        const units = [
+            ["1", "0904101", "กฟจ.สมุทรสาคร (L)"], ["2", "0908101", "กฟส.กระทุ่มแบน (L)"],
+            ["3", "0909101", "กฟส.อ้อมน้อย (L)"], ["4", "0917101", "กฟส.โคกขาม (L)"],
+            ["5", "0916101", "กฟส.เมืองสมุทรสาคร 2 (บ้านแพ้ว) (M)"], ["6", "0904401", "กฟส.บางน้ำจืด (S)"],
+            ["7", "0901101", "กฟจ.นครปฐม (L)"], ["8", "0905101", "กฟส.สามพราน (L)"],
+            ["9", "0910101", "กฟส.กำแพงแสน (L)"], ["10", "0914101", "กฟส.บางเลน (L)"],
+            ["11", "0911101", "กฟส.นครชัยศรี (M)"], ["12", "0918101", "กฟส.พุทธมณฑล (M)"],
+            ["13", "0901201", "กฟส.ดอนตูม (S)"], ["14", "0903101", "กฟจ.กาญจนบุรี (L)"],
+            ["15", "0912101", "กฟส.บ่อพลอย (M)"], ["16", "0915101", "กฟส.ท่ามะกา (M)"],
+            ["17", "0903201", "กฟส.ท่าม่วง (S)"], ["18", "0903301", "กฟส.พนมทวน (S)"],
+            ["19", "0903401", "กฟส.ไทรโยค (S)"], ["20", "0903501", "กฟส.ทองผาภูมิ (S)"],
+            ["21", "0903701", "กฟส.ด่านมะขามเตี้ย (S)"], ["22", "0903801", "กฟส.ลาดหญ้า (S)"],
+            ["23", "0912201", "กฟส.เลาขวัญ (S)"], ["24", "0915201", "กฟส.ท่าเรือ (S)"],
+            ["25", "0902101", "กฟจ.สุพรรณบุรี (S)"], ["26", "0907101", "กฟส.อู่ทอง (M)"],
+            ["27", "0913101", "กฟส.เดิมบางนางบวช (M)"], ["28", "0902201", "กฟส.บางปลาม้า (S)"],
+            ["29", "0902301", "กฟส.ดอนเจดีย์ (S)"], ["30", "0902401", "กฟส.ศรีประจันต์ (S)"],
+            ["31", "0902501", "กฟส.สามชุก (S)"], ["32", "0907201", "กฟส.สองพี่น้อง (S)"],
+            ["33", "0913201", "กฟส.ด่านช้าง (S)"], ["34", "0913301", "กฟส.หนองหญ้าไซ (S)"]
+        ];
+
+        let seed = month.length * 7;
+        let pseudoRand = function(idx, salt) {
+            let x = Math.sin(idx * 12.9898 + salt * 78.233 + seed) * 43758.5453;
+            return x - Math.floor(x);
+        };
+
+        let scoreMeter = function(v) { return v >= 99 ? 5 : v >= 98 ? 4 : v >= 97 ? 3 : v >= 96 ? 2 : 1; };
+        let score98 = function(v) { return v >= 98 ? 5 : v >= 96 ? 4 : v >= 94 ? 3 : v >= 92 ? 2 : 1; };
+        let scoreSap = function(v) { return v >= 90 ? 5 : v >= 87 ? 4 : v >= 84 ? 3 : v >= 81 ? 2 : 1; };
+
+        let meterData = [], transformerData = [], lowVoltageData = [], sapData = [];
+        let values = [["ลำดับ", "รหัส", "การไฟฟ้า", "ISU เทียบ GIS", "ผลการดำเนินการ", "หม้อแปลง GIS", "ผลการดำเนินการ", "แรงต่ำ GIS", "ผลการดำเนินการ", month, "ผลการดำเนินการ"]];
+        let backgrounds = [Array(11).fill("#74045f")];
+        let fontColors = [Array(11).fill("#ffffff")];
+
+        for (let i = 0; i < units.length; i++) {
+            let mVal = parseFloat((97.2 + pseudoRand(i, 1) * 2.8).toFixed(2));
+            let tVal = parseFloat((94.5 + pseudoRand(i, 2) * 5.5).toFixed(2));
+            let lVal = parseFloat((93.8 + pseudoRand(i, 3) * 6.2).toFixed(2));
+            let sVal = parseFloat((76.0 + pseudoRand(i, 4) * 24.0).toFixed(2));
+            if (mVal > 100) mVal = 100;
+            if (tVal > 100) tVal = 100;
+            if (lVal > 100) lVal = 100;
+            if (sVal > 100) sVal = 100;
+
+            let mSc = scoreMeter(mVal), tSc = score98(tVal), lSc = score98(lVal), sSc = scoreSap(sVal);
+
+            meterData.push({ label: units[i][2], value: mVal, score: mSc });
+            transformerData.push({ label: units[i][2], value: tVal, score: tSc });
+            lowVoltageData.push({ label: units[i][2], value: lVal, score: lSc });
+            sapData.push({ label: units[i][2], value: sVal, score: sSc });
+
+            values.push([
+                units[i][0], units[i][1], units[i][2],
+                mVal.toFixed(2), mSc.toFixed(2),
+                tVal.toFixed(2), tSc.toFixed(2),
+                lVal.toFixed(2), lSc.toFixed(2),
+                sVal.toFixed(2), sSc.toFixed(2)
+            ]);
+
+            backgrounds.push([
+                "#ffffff", "#ffffff", "#ffffff",
+                "#ffffff", mSc < 5 ? "#ef4444" : "#ffffff",
+                "#ffffff", tSc < 5 ? "#ef4444" : "#ffffff",
+                "#ffffff", lSc < 5 ? "#ef4444" : "#ffffff",
+                "#ffffff", sSc < 5 ? "#ef4444" : "#ffffff"
+            ]);
+            fontColors.push([
+                "#1e293b", "#1e293b", "#1e293b",
+                "#1e293b", mSc < 5 ? "#ffffff" : "#1e293b",
+                "#1e293b", tSc < 5 ? "#ffffff" : "#1e293b",
+                "#1e293b", lSc < 5 ? "#ffffff" : "#1e293b",
+                "#1e293b", sSc < 5 ? "#ffffff" : "#1e293b"
+            ]);
+        }
+
+        // แถวสรุปรวม กฟก.3
+        values.push(["", "", "กฟก.3", "99.42", "5.00", "98.65", "5.00", "98.12", "5.00", "91.80", "5.00"]);
+        backgrounds.push(Array(11).fill("#f59e0b"));
+        fontColors.push(Array(11).fill("#ffffff"));
+
+        let sortAsc = function(a, b) { return a.value - b.value; };
+        meterData.sort(sortAsc);
+        transformerData.sort(sortAsc);
+        lowVoltageData.sort(sortAsc);
+        sapData.sort(sortAsc);
+
+        return {
+            dashboard: { meterData: meterData, transformerData: transformerData, lowVoltageData: lowVoltageData, sapData: sapData },
+            table: { values: values, backgrounds: backgrounds, fontColors: fontColors }
+        };
+    }
+
+    function generateMockBacklogData(fileId, sheetIdx) {
+        return {
+            sheetName: "Preview Data",
+            currentSheetName: sheetIdx === 0 ? "80%" : "20%",
+            allSheets: ["80%", "20%"],
+            fileId: fileId,
+            values: [
+                ["ลำดับ", "เลขที่งาน", "สำนักงาน(ADS)", "สังกัด กฟฟ.", "กฟฟ.", "สถานะ", "จำนวนวันค้าง"],
+                ["1", "W-69001", "กฟจ.นครปฐม", "กฟจ.นครปฐม", "กฟจ.นครปฐม", "รอดำเนินการ", "12"],
+                ["2", "W-69002", "กฟส.สามพราน", "กฟส.สามพราน", "กฟส.สามพราน", "รอดำเนินการ", "8"],
+                ["3", "W-69003", "กฟจ.นครปฐม", "กฟจ.นครปฐม", "กฟจ.นครปฐม", "กำลังตรวจสอบ", "5"],
+                ["4", "W-69004", "กฟจ.สุพรรณบุรี", "กฟจ.สุพรรณบุรี", "กฟจ.สุพรรณบุรี", "รอดำเนินการ", "15"]
+            ]
+        };
     }
 </script>
 </body>
